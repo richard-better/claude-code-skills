@@ -322,9 +322,10 @@ def test_specimen_keeps_urine_and_blood_names_apart(records, tmp_path):
         {"original_name": "Fehérvérsejt", "specimen": "urine", "value": "0", "unit": "/HPF", "ref_range": "< 4"},
         {"original_name": "Fehérje", "specimen": "Urine", "value": "Negatív"},
         {"original_name": "Vizelet albumin", "name": "Urine albumin", "specimen": "urine", "value": "8", "unit": "mg/L"},
+        {"original_name": "Fajsúly", "specimen": "urine", "value": "1015", "unit": "g/L"},  # no unit rules out a gravity
     ]))
     got = {(m["name"], m["loinc"], m["ref_range"]) for m in markers(records)}
-    assert got == {("Bilirubin total", "14631-6", ""), ("Urine bilirubin", "1977-8", "Negatív"),
+    assert got == {("Bilirubin total", "14631-6", ""), ("Urine bilirubin", "1977-8", "Negatív"), ("Urine specific gravity", "5811-5", ""),
                    ("Urine WBC", "105104-4", "< 4"), ("Urine protein", "2887-8", ""), ("Urine albumin", "", "")}
     assert "does not fit" not in p.stdout and "alias added: 'Vizelet albumin' at unit 'mg/L' -> Urine albumin (not a healthkb name)" in p.stdout
     assert (records / "aliases.csv").read_text().splitlines()[1:] == ["Vizelet albumin,urine,mg/L,Urine albumin"]
@@ -437,6 +438,35 @@ def test_check_names_the_yaml_error_line(records):
     p = run("records.py", "check", records, check=False)
     assert p.returncode == 1
     assert f"{LAB}: frontmatter is not valid YAML at line 10" in p.stdout
+
+
+def test_labels_and_units_are_read_the_way_healthkb_reads_them():
+    import sys
+    sys.path.insert(0, str(SCRIPTS))
+    from records import clean_unit, label_key
+    # what healthkb's labelKey and cleanSpelling return, release 2026-12-08.46293f9
+    for printed, key in [
+        ('Kreatinin (A)', 'kreatinin'),
+        ('** HGB', 'hgb'),
+        ('Limfocita #', 'limfocita'),
+        ('Kálium (K) (A3)', 'kalium (k)'),
+        ('C_reaktív  protein', 'c reaktiv protein'),
+        ('  ** Ferritin (A) : ', 'ferritin'),
+    ]:
+        assert label_key(printed) == key
+    for printed, clean in [
+        ('mmol/l', 'mmol/L'),
+        ('fl', 'fL'),
+        ('x10^9/L', '10*9/L'),
+        ('10⁹/l', '10*9/L'),
+        ('µmol/l', 'umol/L'),
+        ('(ml/perc)/1,73 m2', '(mL/perc)/1,73m2'),
+        ('kg/m²', 'kg/m2'),
+        ('mol/l', 'mol/L'),
+        ('Cel', 'Cel'),
+        ('/ltr(H)', '/ltr(H)'),
+    ]:
+        assert clean_unit(printed) == clean
 
 
 # ---------------------------------------------------------------- index, table, check

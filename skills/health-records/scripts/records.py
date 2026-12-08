@@ -52,25 +52,27 @@ UPTO = re.compile(r"^[-–]\s*(\d+(?:\.\d+)?)$")    # "- 50": at most 50
 FROM = re.compile(r"^(-?\d+(?:\.\d+)?)\s*[-–]$")  # "1.04 -": at least 1.04
 BOUND = re.compile(r"^(<=|>=|<|>|≤|≥)\s*(-?\d+(?:\.\d+)?)$")
 SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹"
+SPACE = " \t\n\r\u00a0"
 
 
 # ---------------------------------------------------------------- normalizing
 
 
 def label_key(s: str) -> str:
-    """healthkb's labelKey: no accents, case, hyphens or lab marks (SYNLAB's accreditation "(A)",
-    a leading "**", a trailing ":", "*" or "#" for an absolute count, which the unit tells apart)."""
-    s = unicodedata.normalize("NFKD", s)
-    s = "".join(c for c in s if not unicodedata.combining(c)).casefold()
-    s = re.sub(r"[\s_\-–]+", " ", s).strip(" :*")
-    return re.sub(r"(\s+(\(a\d*\)|#))+$", "", s).strip(" :*")
+    """healthkb's labelKey, step for step: without lab marks ("**", " (A)", "#"), accents or case."""
+    s = re.sub(r"^\*+\s*", "", s.strip()).rstrip(SPACE + ":*")
+    if re.search(r"\(A\d*\)$", s):
+        s = s[:s.rindex("(")].rstrip(SPACE)
+    s = s[:-1].rstrip(SPACE) if s.endswith("#") else s
+    s = "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c)).lower()
+    return re.sub(r"[\s_\-–]+", " ", s).strip()
 
 
 def clean_unit(u: str) -> str:
-    """healthkb's cleanSpelling: no spaces, u for µ, and exponents written 10*9."""
-    u = re.sub(r"\s+", "", u).replace("µ", "u").replace("μ", "u")
-    u = re.sub(f"[{SUPERSCRIPTS}]+", lambda m: "^" + "".join(str(SUPERSCRIPTS.index(c)) for c in m[0]), u)
-    return re.sub(r"^[x×*](?=10)", "", re.sub(r"\^(?=\d)", "*", u))
+    """healthkb's cleanSpelling: no spaces, u for µ, 10*9 for 10⁹, and the litre as L."""
+    u = re.sub(r"^[x×*](?=10)", "", re.sub(r"\s+", "", u).replace("µ", "u").replace("μ", "u"))
+    u = re.sub(f"[{SUPERSCRIPTS}]+", lambda m: "".join(str(SUPERSCRIPTS.index(c)) for c in m[0]), re.sub(r"10\^(?=\d)", "10*", re.sub(f"10(?=[{SUPERSCRIPTS}])", "10*", u)))
+    return re.sub(r"(?<![^\W\d_])([munpfdk]?)[lL](?![^\W\d_])", lambda m: m[1] + "L", u)
 
 
 def parse_value(v: str):
@@ -156,6 +158,7 @@ class Names:
             self.codes[c["name"]].append(c)
             for text in (c["name"], *(lbl["text"] for lbl in c["labels"])):
                 self.by_label[label_key(text)].add(c["name"])
+        self.unit_properties = {p for u in self.units.values() for p in u["properties"]}
         self.molar = {c["code"]: (c["molarMass"] or {}).get("value") for c in kb["codes"]}
         self.local_path = records / "aliases.csv" if records else None
         self.local = {self.key(r): r for r in read_csv(self.local_path)} if records else {}
@@ -179,12 +182,12 @@ class Names:
 
     def fitting(self, name: str, row: dict) -> list[dict]:
         """The name's codes a result in the row's unit and specimen can have: those with a unit it
-        converts to. A unit healthkb cannot read fits every code."""
+        converts to. An unread unit fits every code, and none rules out a specific gravity."""
         specimen, u = (row.get("specimen") or "blood").casefold(), self.ucum(row.get("unit", ""))
         def fits(c: dict) -> bool:
             if units := [e for e in c["units"] if e in self.units] if u else []:
                 return any((self.units[e]["base"] or e) == (self.units[u]["base"] or u) for e in units)
-            return not u or not self.units[u]["properties"] or c["property"] in self.units[u]["properties"]
+            return not u or c["property"] not in self.unit_properties or c["property"] in self.units[u]["properties"]
         return [c for c in self.codes.get(name, []) if c["specimen"] in (specimen, None) and fits(c)]
 
     def resolve(self, row: dict) -> set[str]:
@@ -263,8 +266,7 @@ def canonical_source(records: Path, src: str) -> str | None:
 
 
 def shared_labels(rows: list[dict], names: Names) -> set[tuple[str, str, str]]:
-    """Labels one staged file gives two names, such as "Bal karon: 115 / 78 Hgmm" staged as
-    systolic and diastolic. Neither name may be learned for them."""
+    """Labels one staged file gives two names, such as "Bal karon: 115 / 78 Hgmm"; neither is learned."""
     named = defaultdict(set)
     for r in rows:
         if r.get("name"):
@@ -311,13 +313,10 @@ def validate(row: dict, n: int, records: Path, names: Names,
         names.changed |= bool(dropped)
         notes.append(f"{where}: {row['original_name']!r} at unit {unit!r} names several results here; "
                      + ("its alias is dropped" if dropped else "not learned"))
-    elif not known:
+    elif not known or (known != name and key in names.local):
         names.learn(row, name)
-        notes.append(f"alias added: {row['original_name']!r} at unit {unit!r} -> {name}"
-                     + ("" if name in names.codes else " (not a healthkb name)"))
-    elif known != name and key in names.local:
-        names.learn(row, name)
-        notes.append(f"alias changed: {row['original_name']!r} at unit {unit!r} -> {name} (was {known})")
+        was = f" (was {known})" if known else "" if name in names.codes else " (not a healthkb name)"
+        notes.append(f"alias {'changed' if known else 'added'}: {row['original_name']!r} at unit {unit!r} -> {name}{was}")
     elif known != name:
         notes.append(f"{where}: named {name} for this row; healthkb says {known}")
     if unit and not names.ucum(unit):

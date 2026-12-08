@@ -37,6 +37,7 @@ CODES = {
     "Urine RBC": ([("105107-7", "urine", "Naric", ["/[HPF]"], None)], ["Vörösvértest"]),
     "Urine protein": ([("2887-8", "urine", "PrThr", [], None)], ["Fehérje"]),
     "Urine pH": ([("2756-5", "urine", "LsCnc", ["[pH]"], None)], []),
+    "Urine specific gravity": ([("5811-5", "urine", "SpGrav", [], None)], ["Fajsúly"]),
     "Systolic blood pressure": ([("8480-6", None, "Pres", ["mm[Hg]"], None)], []),
     "Diastolic blood pressure": ([("8462-4", None, "Pres", ["mm[Hg]"], None)], []),
     "Heart rate": ([("8867-4", None, "NRat", ["/min"], None)], ["Pulzus"]),
@@ -56,7 +57,7 @@ UNITS = {  # ucum: (kind, factor to the kind's base unit)
     "ng/mL": ("mass", 1e-6),
     "10*9/L": ("count", 1e9), "10*3/uL": ("count", 1e9), "10*12/L": ("count", 1e12), "10*6/uL": ("count", 1e12),
     "U/L": ("catalytic", 1 / 60e6), "U/l": ("catalytic", 1 / 60e6), "m[IU]/L": ("arbitrary", 1e-3),
-    "%": ("fraction", 0.01), "1": ("fraction", 1), "/[HPF]": ("fraction", 1),
+    "%": ("fraction", 0.01), "1": ("fraction", 1), "/[HPF]": ("other", None),
     "fL": ("volume", 1e-15), "fl": ("volume", 1e-15), "L": ("volume", 1),
     "mm[Hg]": ("other", None), "/min": ("other", None), "kg": ("other", None), "[pH]": ("other", None),
 }
