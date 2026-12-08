@@ -12,5 +12,4 @@ canonical name says everything that changes what the number means, so one name i
 - **What, not the vendor's label:** name the quantity itself. MEF25 is `FEF75`; fat as a share
   of total mass is `Body fat %`, of soft tissue `Tissue fat %`.
 
-Audiometry names ear and frequency. LOINC has separate codes for pre and post bronchodilator
-values and for each side, and none for some sites, where `-` is right.
+Audiometry names ear and frequency.

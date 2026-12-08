@@ -13,6 +13,7 @@ uv run evals/health-records/run.py --skill-dir <folder> --cases <id> --replicate
 
 Claude models run through the signed-in `claude` CLI; a `--model` starting with `gpt-` runs
 through `codex exec` with its own `CODEX_HOME` at `~/.cache/health-records-evals/codex-home`.
+The agent inherits `HEALTHKB_SNAPSHOT`, so export it to grade against a local healthkb snapshot.
 To compare a change, export the old skill (`git archive <rev> skills/health-records | tar -x -C
 /tmp/old`) and pass it as `--skill-dir`.
 

@@ -16,21 +16,28 @@ Usage: uv run records.py <command> <records-dir> [options]
                                context.md and panels/.
   table <records> [--name S]   Print every analyte's full history, oldest first, as Markdown.
   check <records>              Report problems; exits 1 on errors, 0 on warnings only.
+  search <words>...            Print healthkb's measurements whose name or labels hold every word.
+
+Names, LOINC codes and units come from healthkb's snapshot: HEALTHKB_SNAPSHOT, a URL or a file.
 """
 
 import argparse
 import csv
 import io
+import json
+import os
 import re
 import sys
+import time
 import unicodedata
+import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
 import yaml
 
-SKILL = Path(__file__).resolve().parent.parent
-ANALYTES = SKILL / "references" / "analytes.csv"
+SNAPSHOT = "https://healthkb.richardb.me/api/v1/snapshot.json"
+CACHE = Path.home() / ".cache" / "healthkb"
 COLUMNS = ["name", "loinc", "date", "value", "unit", "ref_range", "flag", "original_name", "source", "note"]
 FLAGS = {"", "H", "L", "HH", "LL", "A"}
 DOC_TYPES = {"lab", "imaging", "discharge", "visit", "pathology", "procedure", "prescription",
@@ -40,56 +47,30 @@ DOC_FIELDS = ["date", "type", "provider", "title", "language", "source", "sha256
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 NUMBER = re.compile(r"^(<=|>=|<|>|≤|≥)?\s*(-?\d+(?:\.\d+)?)$")
 COMMA_DECIMAL = re.compile(r"\d,\d")
-# Specimen -> the prefix its canonical names start with. Blood names have none.
-SPECIMENS = {"blood": "", "urine": "Urine", "stool": "Stool", "csf": "CSF", "saliva": "Saliva",
-             "semen": "Semen"}
-ACCREDITATION = re.compile(r"\s+\(A\d*\)$")  # SYNLAB's "Ferritin (A)": accredited test
 RANGE = re.compile(r"^(-?\d+(?:\.\d+)?)\s*[-–]\s*(-?\d+(?:\.\d+)?)$")
 UPTO = re.compile(r"^[-–]\s*(\d+(?:\.\d+)?)$")    # "- 50": at most 50
 FROM = re.compile(r"^(-?\d+(?:\.\d+)?)\s*[-–]$")  # "1.04 -": at least 1.04
 BOUND = re.compile(r"^(<=|>=|<|>|≤|≥)\s*(-?\d+(?:\.\d+)?)$")
+SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹"
 
 
 # ---------------------------------------------------------------- normalizing
 
 
-def name_key(s: str) -> str:
-    """Match key for analyte names: no accents, case, hyphens, stray punctuation or accreditation
-    mark. A trailing # (absolute count) goes too; the unit picks between X and X %."""
-    s = ACCREDITATION.sub("", s.strip().rstrip(" :*"))
+def label_key(s: str) -> str:
+    """healthkb's labelKey: no accents, case, hyphens or lab marks (SYNLAB's accreditation "(A)",
+    a leading "**", a trailing ":", "*" or "#" for an absolute count, which the unit tells apart)."""
     s = unicodedata.normalize("NFKD", s)
     s = "".join(c for c in s if not unicodedata.combining(c)).casefold()
     s = re.sub(r"[\s_\-–]+", " ", s).strip(" :*")
-    return re.sub(r"\s+#$", "", s)
+    return re.sub(r"(\s+(\(a\d*\)|#))+$", "", s).strip(" :*")
 
 
-def specimen_of(name: str) -> str:
-    """The specimen a canonical name belongs to, from its prefix."""
-    for specimen, prefix in SPECIMENS.items():
-        if prefix and name.startswith(prefix + " "):
-            return specimen
-    return "blood"
-
-
-# Spellings of one unit with the same numeric scale, after unit_key's other rewrites.
-SAME_UNIT = {
-    "G/L": "10^9/L", "10^3/uL": "10^9/L", "10^3/mm3": "10^9/L", "K/uL": "10^9/L",
-    "T/L": "10^12/L", "10^6/uL": "10^12/L", "M/uL": "10^12/L",
-    "Hgmm": "mmHg", "/ltrH": "/HPF", "/ltrL": "/LPF", "ng/mL": "ug/L", "pg/mL": "ng/L", "uIU/mL": "mIU/L", "uU/mL": "mIU/L", "mU/L": "mIU/L", "IU/L": "U/L", "percent": "%", "bpm": "/min",
-}
-SUPERSCRIPT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
-
-
-def unit_key(u: str) -> str:
-    """Match key for units. Case matters (G/L is 10^9/L, g/L is grams), except for the litre."""
-    u = u.strip().replace(" ", "").replace("(", "").replace(")", "")
-    u = u.replace("μ", "u").replace("µ", "u").replace(",", ".")
-    u = re.sub(r"perc(?![^\W\d_])", "min", u).replace("óra", "h").replace("mcg", "ug").replace("Giga", "G").replace("Tera", "T")
-    u = re.sub(r"^[x×*]", "", u.translate(SUPERSCRIPT)).replace("10*", "10^").replace("E9/", "10^9/")
-    u = re.sub(r"^10(\d+)/", r"10^\1/", u)  # 10⁹/L arrives as 109/L
-    # A lone l or L (with an SI prefix) is the litre; [^\W\d_] is any letter, accented ones included.
-    u = re.sub(r"(?<![^\W\d_])([munpfdk]?)[lL](?![^\W\d_])", lambda m: m.group(1).lower() + "L", u)
-    return SAME_UNIT.get(u, u)
+def clean_unit(u: str) -> str:
+    """healthkb's cleanSpelling: no spaces, u for µ, and exponents written 10*9."""
+    u = re.sub(r"\s+", "", u).replace("µ", "u").replace("μ", "u")
+    u = re.sub(f"[{SUPERSCRIPTS}]+", lambda m: "^" + "".join(str(SUPERSCRIPTS.index(c)) for c in m[0]), u)
+    return re.sub(r"^[x×*](?=10)", "", re.sub(r"\^(?=\d)", "*", u))
 
 
 def parse_value(v: str):
@@ -129,14 +110,6 @@ def computed_flag(value: str, ref: str) -> str | None:
     return ""
 
 
-def loinc_ok(code: str) -> bool:
-    """"" and "-" (looked up, none fits), or a LOINC code whose last digit checks the rest (mod 10)."""
-    if not (m := re.fullmatch(r"(\d{1,7})-(\d)", code)):
-        return code in ("", "-")
-    total = sum(sum(divmod(int(d) * 2, 10)) if i % 2 == 0 else int(d) for i, d in enumerate(m.group(1)[::-1]))
-    return (10 - total % 10) % 10 == int(m.group(2))
-
-
 # ---------------------------------------------------------------- loading
 
 
@@ -155,75 +128,102 @@ def write_csv(path: Path, rows: list[dict], columns: list[str]) -> None:
     path.write_text(buf.getvalue(), encoding="utf-8")
 
 
-class Names:
-    """(Specimen, original name) -> canonical name, and canonical name + unit -> LOINC."""
+def load_snapshot() -> dict:
+    """healthkb's snapshot from HEALTHKB_SNAPSHOT, a URL or a file; a download is kept for a day."""
+    src, path = os.environ.get("HEALTHKB_SNAPSHOT", SNAPSHOT), CACHE / "snapshot.json"
+    if not src.startswith(("https://", "http://")):
+        path = Path(src).expanduser()
+    elif not path.is_file() or time.time() - path.stat().st_mtime > 86400:
+        try:
+            with urllib.request.urlopen(src, timeout=30) as r:
+                data = r.read()
+            CACHE.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        except OSError as e:  # an older download still serves
+            if not path.is_file():
+                sys.exit(f"cannot load healthkb from {src}: {e}; set HEALTHKB_SNAPSHOT to a URL or a file")
+    return json.loads(path.read_text(encoding="utf-8"))
 
-    def __init__(self, records: Path):
-        self.alias: dict[tuple[str, str], str] = {}
-        self.loinc: dict[tuple[str, str], str] = {}
-        self.units: dict[str, set[str]] = defaultdict(set)
-        self.local_path = records / "aliases.csv"
-        for row in read_csv(ANALYTES):
-            name = row["name"]
-            specimen = specimen_of(name)
-            for u in row["units"].split("|"):
-                self.loinc[(name, unit_key(u))] = row["loinc"]
-                self.units[name].add(unit_key(u))
-            self.alias.setdefault((specimen, name_key(name)), name)
-            for a in filter(None, row["aliases"].split("|")):
-                self.alias[(specimen, name_key(a))] = name
-        self.known = set(self.units)
-        # Learned pairs hold for the unit they were learned with: a bare "Ly" printed as a
-        # fraction must not name a later "Ly" in % or G/L.
-        self.local = {(specimen_of(r["name"]), name_key(r["original_name"]), unit_key(r.get("unit", ""))): r
-                      for r in read_csv(self.local_path)}
-        # Codes looked up for earlier rows, for names and units the analyte table does not cover.
-        for r in read_csv(records / "markers.csv"):
-            key = (r["name"], unit_key(r["unit"]))
-            if r["loinc"] and self.loinc.get(key, "-") == "-":  # a real code beats "-"
-                self.loinc[key] = r["loinc"]
+
+class Names:
+    """Printed label -> canonical name and LOINC code: the folder's aliases.csv, then healthkb."""
+
+    def __init__(self, records: Path | None = None):
+        kb = load_snapshot()
+        self.spellings, self.units, self.specimens = kb["spellings"], kb["units"], kb["specimens"]
+        self.codes, self.by_label = defaultdict(list), defaultdict(set)
+        for c in kb["codes"]:
+            self.codes[c["name"]].append(c)
+            for text in (c["name"], *(lbl["text"] for lbl in c["labels"])):
+                self.by_label[label_key(text)].add(c["name"])
+        self.molar = {c["code"]: (c["molarMass"] or {}).get("value") for c in kb["codes"]}
+        self.local_path = records / "aliases.csv" if records else None
+        self.local = {self.key(r): r for r in read_csv(self.local_path)} if records else {}
         self.changed = False
 
-    def resolve(self, original: str, unit: str, specimen: str) -> str | None:
-        """The canonical name: this folder's alias for the name at this unit, else the analyte
-        table's, moved between `X` and `X %` when the unit belongs to only one of them."""
-        key, u = name_key(original), unit_key(unit)
-        if row := self.local.get((specimen, key, u)):
-            return row["name"]
-        name = self.lookup(specimen, key)
-        if not name:
+    def ucum(self, unit: str) -> str | None:
+        """A printed unit as healthkb reads it, or None when it cannot."""
+        clean = clean_unit(unit)
+        code = self.spellings.get(clean) or self.spellings.get(unit.strip()) or clean
+        return code if code in self.units else None
+
+    def unit_key(self, unit: str) -> str:
+        """Equal for two spellings of one unit: mg/l and mg/L, ng/mL and ug/L."""
+        u = self.units.get(self.ucum(unit) or "")
+        return f"{u['factor']:.6g} {u['base']}" if u and u["factor"] else self.ucum(unit) or clean_unit(unit)
+
+    def key(self, row: dict) -> tuple[str, str, str]:
+        """What a folder alias is keyed on: specimen, printed label and unit."""
+        specimen = (row.get("specimen") or "blood").casefold()
+        return specimen, label_key(row.get("original_name", "")), self.unit_key(row.get("unit", ""))
+
+    def fitting(self, name: str, row: dict) -> list[dict]:
+        """The name's codes a result in the row's unit and specimen can have: those with a unit it
+        converts to. A unit healthkb cannot read fits every code."""
+        specimen, u = (row.get("specimen") or "blood").casefold(), self.ucum(row.get("unit", ""))
+        def fits(c: dict) -> bool:
+            if units := [e for e in c["units"] if e in self.units] if u else []:
+                return any((self.units[e]["base"] or e) == (self.units[u]["base"] or u) for e in units)
+            return not u or not self.units[u]["properties"] or c["property"] in self.units[u]["properties"]
+        return [c for c in self.codes.get(name, []) if c["specimen"] in (specimen, None) and fits(c)]
+
+    def resolve(self, row: dict) -> set[str]:
+        """The names a row's label can mean: its folder alias, else the healthkb names that fit.
+        "Kálium (K)" means what both its parts agree on."""
+        if alias := self.local.get(self.key(row)):
+            return {alias["name"]}
+        label = label_key(row["original_name"])
+        found = self.by_label.get(label)
+        if not found and (m := re.fullmatch(r"(.+?)\s*\(([^()]+)\)", label)):
+            found = self.by_label.get(label_key(m[1]), set()) & self.by_label.get(label_key(m[2]), set())
+        return {n for n in found or () if self.fitting(n, row)}
+
+    def loinc(self, name: str, row: dict) -> str:
+        """A fitting code, one listing the row's unit first; codes of one name differ only in method."""
+        codes = sorted(self.fitting(name, row), key=lambda c: self.ucum(row.get("unit", "")) not in c["units"])
+        return codes[0]["code"] if codes else ""
+
+    def convert(self, x: float, unit: str, to: str, loinc: str) -> float | None:
+        """x in `unit` expressed in `to` by unit factors, and between moles and mass by molar mass."""
+        a, b = (self.units.get(self.ucum(u) or "") for u in (unit, to))
+        if not (a and b and a["factor"] and b["factor"]):
             return None
-        base = name[:-2] if name.endswith(" %") else name
-        for candidate in (f"{base} %", base):
-            if candidate in self.known and u in self.units[candidate]:
-                return candidate
-        return name
+        x *= a["factor"]
+        if a["base"] != b["base"]:
+            if {a["kind"], b["kind"]} != {"substance", "mass"} or not self.molar.get(loinc):
+                return None
+            x = x * self.molar[loinc] if a["kind"] == "substance" else x / self.molar[loinc]
+        return x / b["factor"]
 
-    def lookup(self, specimen: str, key: str) -> str | None:
-        """The name for a key, or for "Kálium (K)" the name both its parts agree on."""
-        if name := self.alias.get((specimen, key)):
-            return name
-        if m := re.fullmatch(r"(.+?)\s*\(([^()]+)\)", key):
-            outer, inner = (self.alias.get((specimen, part)) for part in m.groups())
-            if outer and outer == inner:
-                return outer
-        return None
-
-    def learn(self, original: str, unit: str, name: str) -> None:
-        key = (specimen_of(name), name_key(original), unit_key(unit))
-        self.local[key] = {"original_name": original, "unit": unit, "name": name}
+    def learn(self, row: dict, name: str) -> None:
+        key = self.key(row)
+        self.local[key] = {"original_name": row["original_name"], "specimen": key[0], "unit": row.get("unit", ""), "name": name}
         self.changed = True
-
-    def loinc_for(self, name: str, unit: str) -> str:
-        return self.loinc.get((name, unit_key(unit)), "")
-
-    def unusual_unit(self, name: str, unit: str) -> bool:
-        return name in self.units and unit_key(unit) not in self.units[name]
 
     def save(self) -> None:
         if self.changed:
-            rows = sorted(self.local.values(), key=lambda r: (name_key(r["original_name"]), unit_key(r.get("unit", "")), r["name"]))
-            write_csv(self.local_path, rows, ["original_name", "unit", "name"])
+            rows = sorted(self.local.items(), key=lambda kv: (kv[0][1], kv[0][2], kv[1]["name"]))
+            write_csv(self.local_path, [r for _, r in rows], ["original_name", "specimen", "unit", "name"])
 
 
 def frontmatter(path: Path) -> tuple[dict | None, str]:
@@ -262,19 +262,13 @@ def canonical_source(records: Path, src: str) -> str | None:
     return p.relative_to(root).as_posix()
 
 
-def label_key(row: dict) -> tuple[str, str, str]:
-    """What a learned alias is keyed on: specimen, original name and unit."""
-    specimen = (row.get("specimen") or "blood").casefold()
-    return specimen, name_key(row.get("original_name", "")), unit_key(row.get("unit", ""))
-
-
-def shared_labels(rows: list[dict]) -> set[tuple[str, str, str]]:
+def shared_labels(rows: list[dict], names: Names) -> set[tuple[str, str, str]]:
     """Labels one staged file gives two names, such as "Bal karon: 115 / 78 Hgmm" staged as
     systolic and diastolic. Neither name may be learned for them."""
     named = defaultdict(set)
     for r in rows:
         if r.get("name"):
-            named[label_key(r)].add(r["name"])
+            named[names.key(r)].add(r["name"])
     return {k for k, v in named.items() if len(v) > 1}
 
 
@@ -300,47 +294,42 @@ def validate(row: dict, n: int, records: Path, names: Names,
         errors.append(f"{where}: flag {row['flag']!r} is not one of H, L, HH, LL, A or empty")
 
     specimen = (row.get("specimen") or "blood").casefold()
-    if specimen not in SPECIMENS:
-        errors.append(f"{where}: specimen {row['specimen']!r} is not one of {', '.join(SPECIMENS)}")
-        return None, errors, notes
-    unit = row.get("unit", "")
-    name = row.get("name", "")
-    if name and specimen_of(name) != specimen:
-        prefix = SPECIMENS[specimen]
-        errors.append(f"{where}: name {name!r} does not fit specimen {specimen}; "
-                      + (f"start it with {prefix!r}" if prefix else "set the row's specimen"))
-        return None, errors, notes
-    known = names.resolve(row["original_name"], unit, specimen) if row.get("original_name") else name
+    if specimen not in names.specimens:
+        return None, errors + [f"{where}: specimen {row['specimen']!r} is not one of {', '.join(names.specimens)}"], notes
+    unit, name, key = row.get("unit", ""), row.get("name", ""), names.key(row)
+    if name in names.codes and not names.fitting(name, {"specimen": specimen}):
+        return None, errors + [f"{where}: {name} is not measured in {specimen}; set the row's specimen or the name"], notes
+    found = names.resolve(row) if row.get("original_name") else {name}
+    known = next(iter(found)) if len(found) == 1 else None
     if not name:
         if not known:
-            errors.append(f"{where}: unknown {specimen} analyte; give it a canonical `name` (see analytes.csv)")
-        name = known or ""
-    elif label_key(row) in shared:
-        dropped = names.local.pop(label_key(row), None)
+            what = f"could be {' or '.join(sorted(found))}" if found else "is unknown"
+            return None, errors + [f"{where}: {specimen} label at unit {unit!r} {what}; give it a `name` (records.py search)"], notes
+        name = known
+    elif key in shared:
+        dropped = names.local.pop(key, None)
         names.changed |= bool(dropped)
         notes.append(f"{where}: {row['original_name']!r} at unit {unit!r} names several results here; "
                      + ("its alias is dropped" if dropped else "not learned"))
     elif not known:
-        names.learn(row["original_name"], unit, name)
-        notes.append(f"alias added: {row['original_name']!r} at unit {unit!r} -> {name}")
-    elif known != name and label_key(row) in names.local:
-        names.learn(row["original_name"], unit, name)
+        names.learn(row, name)
+        notes.append(f"alias added: {row['original_name']!r} at unit {unit!r} -> {name}"
+                     + ("" if name in names.codes else " (not a healthkb name)"))
+    elif known != name and key in names.local:
+        names.learn(row, name)
         notes.append(f"alias changed: {row['original_name']!r} at unit {unit!r} -> {name} (was {known})")
     elif known != name:
-        notes.append(f"{where}: named {name} for this row; the analyte table says {known}")
-    if not loinc_ok(row.get("loinc", "")):
-        errors.append(f"{where}: LOINC {row['loinc']!r} fails its check digit; look it up again")
-    if errors:
-        return None, errors, notes
-    if names.unusual_unit(name, unit):
-        notes.append(f"{where}: unit {unit!r} is unusual for {name}; check the name")
+        notes.append(f"{where}: named {name} for this row; healthkb says {known}")
+    if unit and not names.ucum(unit):
+        notes.append(f"{where}: healthkb cannot read unit {unit!r}; check it, or add its spelling to healthkb")
+    elif name in names.codes and not names.fitting(name, row):
+        notes.append(f"{where}: unit {unit!r} does not fit {name}; check the name")
 
-    loinc = row.get("loinc") or names.loinc_for(name, unit)
     calc = computed_flag(row["value"], row.get("ref_range", ""))
     if calc is not None and flag[:1] != calc:  # HH is H; A names no side, so the note gives it
         notes.append(f"{where}: report flag {flag or 'none'} but value/range say {calc or 'none'}; kept the report's")
-    out = dict(row, name=name, loinc=loinc, unit=unit, flag=flag, source=source)
-    return out, errors, notes
+    out = dict(row, name=name, loinc=names.loinc(name, row), unit=unit, flag=flag, source=source)
+    return (None if errors else out), errors, notes
 
 
 def merge(records: Path, staged: Path, clear: list[str]) -> int:
@@ -353,7 +342,7 @@ def merge(records: Path, staged: Path, clear: list[str]) -> int:
         errors.append(f"{staged}: no such file")
     elif unknown := {str(k) for r in staged_rows for k in r} - set(COLUMNS) - {"specimen"}:
         errors.append(f"unknown columns {sorted(unknown)} ('None' is a row with an unquoted comma)")
-    shared = shared_labels(staged_rows)
+    shared = shared_labels(staged_rows, names)
     for n, row in enumerate(staged_rows, start=2):
         out, e, m = validate(row, n, records, names, shared)
         errors += e
@@ -376,7 +365,7 @@ def merge(records: Path, staged: Path, clear: list[str]) -> int:
 
     by_day = defaultdict(lambda: defaultdict(set))
     for r in rows:
-        by_day[(r["name"], r["date"])][(r["value"].casefold(), unit_key(r["unit"]))].add(r["source"])
+        by_day[(r["name"], r["date"])][(r["value"].casefold(), names.unit_key(r["unit"]))].add(r["source"])
     shared, conflicts = [], []
     for (n, d), vals in by_day.items():
         if len(vals) > 1:
@@ -398,12 +387,12 @@ def merge(records: Path, staged: Path, clear: list[str]) -> int:
 # ---------------------------------------------------------------- reading
 
 
-def history(records: Path) -> dict[str, list[dict]]:
+def history(records: Path, names: Names) -> dict[str, list[dict]]:
     """Each analyte's results, oldest first. A result several documents report alike (a lab value
     quoted in a discharge letter) counts as often as the one document holding it most."""
     same = defaultdict(lambda: defaultdict(list))
     for r in read_csv(records / "markers.csv"):
-        same[(r["name"], r["date"], r["value"].casefold(), unit_key(r["unit"]), r["flag"])][r["source"]].append(r)
+        same[(r["name"], r["date"], r["value"].casefold(), names.unit_key(r["unit"]), r["flag"])][r["source"]].append(r)
     out: dict[str, list[dict]] = defaultdict(list)
     for by_source in same.values():
         rows = max(by_source.values(), key=len)
@@ -411,9 +400,13 @@ def history(records: Path) -> dict[str, list[dict]]:
     return {k: sorted(v, key=lambda r: r["date"]) for k, v in sorted(out.items(), key=lambda kv: kv[0].casefold())}
 
 
-def cell(r: dict, with_date=True, unit=False, ref=False) -> str:
-    s = r["value"] + (f" {r['unit']}" if unit and r["unit"] else "") + (f" {r['flag']}" if r["flag"] else "")
-    extra = [r["date"]] if with_date else []
+def cell(r: dict, with_date=True, unit=False, ref=False, names: Names | None = None, to="") -> str:
+    """A result as text; with `names`, in unit `to` when it converts, the printed value after it."""
+    op, x = parse_value(r["value"])
+    y = names.convert(x, r["unit"], to, r["loinc"]) if names and unit and x is not None else None
+    printed = r["value"] + (f" {r['unit']}" if r["unit"] and (unit or y is not None) else "")
+    s = (f"{op}{y:.3g}" if y is not None else printed) + (f" {r['flag']}" if r["flag"] else "")
+    extra = ([r["date"]] if with_date else []) + ([f"printed {printed}"] if y is not None else [])
     if ref and r["ref_range"]:
         extra.append(f"ref {r['ref_range']}")
     if r.get("note"):
@@ -426,14 +419,15 @@ def esc(s: str) -> str:
 
 
 def table(records: Path, name: str | None) -> int:
-    hist = history(records)
+    names = Names(records)
+    hist = history(records, names)
     if name:
-        hist = {k: v for k, v in hist.items() if name_key(name) in name_key(k)}
+        hist = {k: v for k, v in hist.items() if label_key(name) in label_key(k)}
     print("| Analyte | LOINC | Unit | Reference | Results, oldest first |")
     print("|---|---|---|---|---|")
     for analyte, rows in hist.items():
         loincs = sorted({r["loinc"] for r in rows if r["loinc"]})
-        many_units = len({unit_key(r["unit"]) for r in rows}) > 1
+        many_units = len({names.unit_key(r["unit"]) for r in rows}) > 1
         many_refs = len({r["ref_range"] for r in rows}) > 1
         unit = "per result" if many_units else rows[0]["unit"]
         ref = "per result" if many_refs else rows[0]["ref_range"]
@@ -442,9 +436,8 @@ def table(records: Path, name: str | None) -> int:
     return 0
 
 
-def problems(records: Path) -> tuple[list[str], list[str]]:
+def problems(records: Path, names: Names) -> tuple[list[str], list[str]]:
     errors, warnings = [], []
-    known = Names(records).known
     docs = documents(records)
     marker_rows = read_csv(records / "markers.csv")
     counts = defaultdict(int)
@@ -472,30 +465,23 @@ def problems(records: Path) -> tuple[list[str], list[str]]:
     for rels in shas.values():
         if len(rels) > 1:
             errors.append(f"same PDF extracted twice: {', '.join(rels)}")
-    names = {p.relative_to(records).as_posix() for p, _, _ in docs}
+    docnames = {p.relative_to(records).as_posix() for p, _, _ in docs}
     for src in sorted(counts):
-        if src not in names:
+        if src not in docnames:
             errors.append(f"markers.csv: {counts[src]} rows cite {src}, which does not exist")
-    for analyte, rows in history(records).items():
-        units = {unit_key(r["unit"]) for r in rows if r["unit"]}
-        if len(units) > 1:
-            shown = sorted({unit_key(r["unit"]): r["unit"] for r in rows if r["unit"]}.values())
-            warnings.append(f"{analyte}: results in {len(units)} units ({', '.join(shown)}); compare with care")
-        unitless = sum(not r["unit"] for r in rows)
-        if units and unitless:
-            warnings.append(f"{analyte}: {unitless} of {len(rows)} results have no unit; check the report")
-        codes = {(unit_key(r["unit"]), r["loinc"]) for r in rows if r["loinc"] not in ("", "-")}
-        if bad := sorted(c for _, c in codes if not loinc_ok(c)):
-            errors.append(f"{analyte}: LOINC {', '.join(bad)} fails its check digit")
-        if len({u for u, _ in codes}) < len(codes):
-            warnings.append(f"{analyte}: one unit has several LOINC codes ({', '.join(sorted(c for _, c in codes))})")
-        if analyte not in known and not any(r["loinc"] for r in rows):  # "-": looked up, none fits
-            warnings.append(f"{analyte}: no LOINC; look one up (see references/loinc.md)")
+    for analyte, rows in history(records, names).items():
+        with_unit = [r for r in rows if r["unit"]]
+        to = with_unit[-1]["unit"] if with_unit else ""
+        if odd := {names.unit_key(r["unit"]): r["unit"] for r in with_unit
+                   if names.unit_key(r["unit"]) != names.unit_key(to) and names.convert(1, r["unit"], to, r["loinc"]) is None}:
+            warnings.append(f"{analyte}: results in {', '.join(sorted(odd.values()))} do not convert to {to}; compare with care")
+        if with_unit and len(with_unit) < len(rows):
+            warnings.append(f"{analyte}: {len(rows) - len(with_unit)} of {len(rows)} results have no unit; check the report")
     return errors, warnings
 
 
 def check(records: Path) -> int:
-    errors, warnings = problems(records)
+    errors, warnings = problems(records, Names(records))
     print("\n".join([f"error: {e}" for e in errors] + [f"warning: {w}" for w in warnings]) or "ok")
     return 1 if errors else 0
 
@@ -503,12 +489,13 @@ def check(records: Path) -> int:
 def index(records: Path) -> int:
     docs = [(p, fm) for p, fm, _ in documents(records) if fm]
     docs.sort(key=lambda d: (str(d[1].get("date", "")), d[0].stem))
-    hist = history(records)
+    names = Names(records)
+    hist = history(records, names)
     per_doc = defaultdict(lambda: [0, 0])
     for r in read_csv(records / "markers.csv"):
         per_doc[r["source"]][0] += 1
         per_doc[r["source"]][1] += bool(r["flag"])
-    errors, warnings = problems(records)
+    errors, warnings = problems(records, names)
 
     out = ["# Health records index", "",
            "Generated by `records.py index` from each document's frontmatter, `markers.csv`, "
@@ -541,7 +528,7 @@ def index(records: Path) -> int:
         if analyte in once:
             continue
         last = rows[-1]
-        earlier = "; ".join(cell(r, unit=unit_key(r["unit"]) != unit_key(last["unit"]))
+        earlier = "; ".join(cell(r, unit=names.unit_key(r["unit"]) != names.unit_key(last["unit"]), names=names, to=last["unit"])
                             for r in reversed(rows[-4:-1]))
         if len(rows) > 4:
             earlier += "; ..."
@@ -569,6 +556,16 @@ def index(records: Path) -> int:
     return 0
 
 
+def search(words: list[str]) -> int:
+    names = Names()
+    keys = [label_key(w) for w in words]
+    for name, codes in sorted(names.codes.items()):
+        text = label_key(" ".join([name] + [c["display"] for c in codes] + [lbl["text"] for c in codes for lbl in c["labels"]]))
+        if all(k in text for k in keys):
+            print(f"{name}: " + "; ".join(f"{c['code']} {c['specimen'] or '-'} {' '.join(c['units'])}" for c in codes))
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -582,7 +579,10 @@ def main() -> int:
     t = sub.add_parser("table")
     t.add_argument("records", type=Path)
     t.add_argument("--name")
+    sub.add_parser("search").add_argument("words", nargs="+")
     args = ap.parse_args()
+    if args.cmd == "search":
+        return search(args.words)
     if not args.records.is_dir():
         print(f"not a folder: {args.records}", file=sys.stderr)
         return 2
