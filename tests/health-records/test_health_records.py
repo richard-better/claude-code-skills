@@ -307,6 +307,8 @@ def test_mixed_units_and_ranges_stay_attached_to_each_value(records, tmp_path):
         {"original_name": "Kreatinin", "value": "1.0", "unit": "mg/dL", "ref_range": "0.7-1.2", "date": "2024-01-01"},
         {"original_name": "Kreatinin", "value": "88", "unit": "µmol/l", "ref_range": "59-104"},
     ]))
+    path = records / "markers.csv"  # rows from before healthkb may have no code; the name finds the molar mass
+    path.write_text(path.read_text().replace("2160-0", "").replace("14682-9", ""))
     run("records.py", "index", records)
     # earlier results show in the latest unit, through the molar mass between mass and moles
     assert "| Creatinine | 88 | µmol/l | 59-104 | 2025-03-14 | 88.4 (2024-01-01, printed 1.0 mg/dL) |" in (records / "index.md").read_text()

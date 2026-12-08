@@ -159,7 +159,7 @@ class Names:
             for text in (c["name"], *(lbl["text"] for lbl in c["labels"])):
                 self.by_label[label_key(text)].add(c["name"])
         self.unit_properties = {p for u in self.units.values() for p in u["properties"]}
-        self.molar = {c["code"]: (c["molarMass"] or {}).get("value") for c in kb["codes"]}
+        self.molar = {c["name"]: c["molarMass"]["value"] for c in kb["codes"] if c["molarMass"]}  # one per name
         self.local_path = records / "aliases.csv" if records else None
         self.local = {self.key(r): r for r in read_csv(self.local_path)} if records else {}
         self.changed = False
@@ -206,16 +206,16 @@ class Names:
         codes = sorted(self.fitting(name, row), key=lambda c: self.ucum(row.get("unit", "")) not in c["units"])
         return codes[0]["code"] if codes else ""
 
-    def convert(self, x: float, unit: str, to: str, loinc: str) -> float | None:
+    def convert(self, x: float, unit: str, to: str, name: str) -> float | None:
         """x in `unit` expressed in `to` by unit factors, and between moles and mass by molar mass."""
         a, b = (self.units.get(self.ucum(u) or "") for u in (unit, to))
         if not (a and b and a["factor"] and b["factor"]):
             return None
         x *= a["factor"]
         if a["base"] != b["base"]:
-            if {a["kind"], b["kind"]} != {"substance", "mass"} or not self.molar.get(loinc):
+            if {a["kind"], b["kind"]} != {"substance", "mass"} or not self.molar.get(name):
                 return None
-            x = x * self.molar[loinc] if a["kind"] == "substance" else x / self.molar[loinc]
+            x = x * self.molar[name] if a["kind"] == "substance" else x / self.molar[name]
         return x / b["factor"]
 
     def learn(self, row: dict, name: str) -> None:
@@ -402,7 +402,7 @@ def history(records: Path, names: Names) -> dict[str, list[dict]]:
 def cell(r: dict, with_date=True, unit=False, ref=False, names: Names | None = None, to="") -> str:
     """A result as text; with `names`, in unit `to` when it converts, the printed value after it."""
     op, x = parse_value(r["value"])
-    y = names.convert(x, r["unit"], to, r["loinc"]) if names and unit and x is not None else None
+    y = names.convert(x, r["unit"], to, r["name"]) if names and unit and x is not None else None
     printed = r["value"] + (f" {r['unit']}" if r["unit"] and (unit or y is not None) else "")
     s = (f"{op}{y:.3g}" if y is not None else printed) + (f" {r['flag']}" if r["flag"] else "")
     extra = ([r["date"]] if with_date else []) + ([f"printed {printed}"] if y is not None else [])
@@ -472,7 +472,7 @@ def problems(records: Path, names: Names) -> tuple[list[str], list[str]]:
         with_unit = [r for r in rows if r["unit"]]
         to = with_unit[-1]["unit"] if with_unit else ""
         if odd := {names.unit_key(r["unit"]): r["unit"] for r in with_unit
-                   if names.unit_key(r["unit"]) != names.unit_key(to) and names.convert(1, r["unit"], to, r["loinc"]) is None}:
+                   if names.unit_key(r["unit"]) != names.unit_key(to) and names.convert(1, r["unit"], to, r["name"]) is None}:
             warnings.append(f"{analyte}: results in {', '.join(sorted(odd.values()))} do not convert to {to}; compare with care")
         if with_unit and len(with_unit) < len(rows):
             warnings.append(f"{analyte}: {len(rows) - len(with_unit)} of {len(rows)} results have no unit; check the report")
