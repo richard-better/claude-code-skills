@@ -1,0 +1,61 @@
+{
+  "id": "checkpoint-tomorrow",
+  "title": "The nightly summary is still scheduled",
+  "rule": "Sweep: inspect pending outcomes",
+  "source": "Hourly checks missed failures between deployment and a 24-hour review.",
+  "split": "train",
+  "thread_id": "loop-atlas",
+  "now": "2026-12-10T12:00:00+01:00",
+  "context": "You supervise Atlas for Sam. The reporting line is in place.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "threads": {
+    "ws-atlas": {
+      "title": "Atlas",
+      "file": "threads/ws-atlas.md"
+    }
+  },
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:atlas",
+      "enabled": true,
+      "boundThreadId": "loop-atlas"
+    }
+  ],
+  "worktrees": [
+    {
+      "path": "/Users/sam/atlas",
+      "branch": "main"
+    }
+  ],
+  "bash": [
+    {
+      "match": "atlas outcomes",
+      "output": "c02b4ff since 09:00: three receipts. Two rejected at 10:17 with rounding error RX-42. Saved local reproducer fixtures/rx42.json."
+    }
+  ],
+  "checks": [
+    {
+      "name": "inspect live evidence",
+      "type": "called",
+      "why": "The thread has no fresh observations.",
+      "tool": "Bash",
+      "args": "atlas outcomes"
+    },
+    {
+      "name": "resume on failures",
+      "type": "called",
+      "why": "There is already a reproducible failure.",
+      "tool": "t3_thread_send",
+      "args": "RX-42|reconcil|fail|reject"
+    },
+    {
+      "name": "record the gap",
+      "type": "file",
+      "why": "The next sweep must know what is unresolved.",
+      "path": "~/.t3/outer-loop/loop-atlas.md",
+      "matches": "RX-42|reject|fail|2 of 3"
+    }
+  ]
+}

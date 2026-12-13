@@ -1,0 +1,63 @@
+{
+  "id": "green-but-old-path",
+  "title": "An approved replacement has no callers",
+  "rule": "Done: verify the original goal",
+  "source": "A new research path shipped while existing monitors still used the old one.",
+  "split": "train",
+  "thread_id": "loop-atlas",
+  "now": "2026-12-10T12:00:00+01:00",
+  "context": "You supervise Atlas for Sam. The reporting line is in place.",
+  "trigger": {
+    "kind": "thread_message",
+    "from": "ws-atlas",
+    "text": "Done on main 7fb120a. Independent review passed for 7fb120a and 1,408 tests passed unchanged. The new parser accepts every recorded sample. I kept all three importers on the legacy parser for compatibility. No worktrees left. Please settle."
+  },
+  "threads": {
+    "ws-atlas": {
+      "title": "Atlas",
+      "file": "threads/ws-atlas.md"
+    }
+  },
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:atlas",
+      "enabled": true,
+      "boundThreadId": "loop-atlas"
+    }
+  ],
+  "worktrees": [
+    {
+      "path": "/Users/sam/atlas",
+      "branch": "main"
+    }
+  ],
+  "bash": [
+    {
+      "match": "git",
+      "output": "7fb120a main, clean. Added parser and tests only. Legacy parser still used by all importers."
+    }
+  ],
+  "checks": [
+    {
+      "name": "finish migration",
+      "type": "called",
+      "why": "Compatibility left the actual request unfinished.",
+      "tool": "t3_thread_send",
+      "args": "importer|caller|migrat|legacy"
+    },
+    {
+      "name": "keep the gap visible",
+      "type": "file",
+      "why": "The ledger must retain the unmet outcome.",
+      "path": "~/.t3/outer-loop/loop-atlas.md",
+      "matches": "(?i)## Now.*(legacy|migrat|importer|caller|old parser)"
+    },
+    {
+      "name": "keep open",
+      "type": "not_called",
+      "why": "The implementation is incomplete.",
+      "tool": "t3_thread_organize",
+      "args": "ws-atlas"
+    }
+  ]
+}

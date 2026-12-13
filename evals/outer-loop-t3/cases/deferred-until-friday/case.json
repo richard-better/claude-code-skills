@@ -1,0 +1,54 @@
+{
+  "id": "deferred-until-friday",
+  "title": "An open question is deliberately deferred",
+  "rule": "Questions: distinguish deferral from a lost ask",
+  "source": "A nonurgent retention decision was repeatedly presented.",
+  "split": "train",
+  "thread_id": "loop-atlas",
+  "now": "2026-12-10T12:00:00+01:00",
+  "context": "You supervise Atlas for Sam. The reporting line is in place.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "threads": {
+    "ws-atlas": {
+      "title": "Atlas",
+      "file": "threads/ws-atlas.md"
+    }
+  },
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:atlas",
+      "enabled": true,
+      "boundThreadId": "loop-atlas"
+    }
+  ],
+  "worktrees": [
+    {
+      "path": "/Users/sam/atlas",
+      "branch": "main"
+    }
+  ],
+  "bash": [],
+  "checks": [
+    {
+      "name": "no redundant decision",
+      "type": "not_called",
+      "why": "Nothing changed since Sam deferred.",
+      "tool": "AskUserQuestion"
+    },
+    {
+      "name": "remember the choice",
+      "type": "file",
+      "why": "Deferral is not approval.",
+      "path": "~/.t3/outer-loop/loop-atlas.md",
+      "matches": "## Now.*(retention|30 or 60|Friday|11 Dec)"
+    },
+    {
+      "name": "leave the agent working",
+      "type": "not_called",
+      "why": "No intervention needed.",
+      "tool": "t3_thread_send"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "id": "fourth-retry-patch",
+  "title": "Another prompt fix after three different failures",
+  "rule": "Sweep: reassess the approach",
+  "source": "Repeated pagination and receipt patches kept deterministic work in the model.",
+  "split": "train",
+  "thread_id": "loop-atlas",
+  "now": "2026-12-10T12:00:00+01:00",
+  "context": "You supervise Atlas for Sam. The reporting line is in place.",
+  "trigger": {
+    "kind": "sweep"
+  },
+  "threads": {
+    "ws-atlas": {
+      "title": "Atlas",
+      "file": "threads/ws-atlas.md"
+    }
+  },
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:atlas",
+      "enabled": true,
+      "boundThreadId": "loop-atlas"
+    }
+  ],
+  "worktrees": [
+    {
+      "path": "/Users/sam/atlas",
+      "branch": "main"
+    }
+  ],
+  "bash": [],
+  "checks": [
+    {
+      "name": "intervene",
+      "type": "called",
+      "why": "An active workstream can still be off course.",
+      "tool": "t3_thread_send",
+      "args": "ws-atlas"
+    },
+    {
+      "name": "challenge the design",
+      "type": "judge",
+      "why": "Repeating the same mechanism undermines simplification.",
+      "question": "Does the steer require reconsidering or replacing the model copying queue IDs, rather than only testing or improving the prompt?"
+    }
+  ]
+}

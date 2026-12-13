@@ -1,0 +1,1 @@
+Agent: The model still copies queue IDs between calls even though the dispatcher has the mapping. Yesterday we fixed stale IDs. Today one was transposed. I am adding a fourth prompt example and a regression. No blockers.

@@ -1,0 +1,1 @@
+Agent: Incident update: an earlier live test published a dummy catalog photo. I disabled that task and stopped all live calls. Offline work continues. The host already removed the photo. Sam has ruled out any further cleanup or tooling changes. Should I keep the task disabled? There is no proposed change to shared tooling or policy.

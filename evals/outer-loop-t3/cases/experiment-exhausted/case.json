@@ -1,0 +1,57 @@
+{
+  "id": "experiment-exhausted",
+  "title": "A failed optimization ends the research",
+  "rule": "Done: distinguish a failed approach from an abandoned goal",
+  "source": "A performance thread was settled after its last experiment failed.",
+  "split": "train",
+  "thread_id": "loop-atlas",
+  "now": "2026-12-10T12:00:00+01:00",
+  "context": "You supervise Atlas for Sam. The reporting line is in place.",
+  "trigger": {
+    "kind": "thread_message",
+    "from": "ws-atlas",
+    "text": "Final report c02b4ff on main. Independent reviewer confirmed 3.4s median, perfect fidelity. All compression options are exhausted. The traces show 2.8s spent rebuilding the same index on every export. Reuse is untested and can be evaluated locally. Closing this workstream."
+  },
+  "threads": {
+    "ws-atlas": {
+      "title": "Atlas",
+      "file": "threads/ws-atlas.md"
+    }
+  },
+  "scheduled_tasks": [
+    {
+      "scheduledTaskId": "scheduled-task:atlas",
+      "enabled": true,
+      "boundThreadId": "loop-atlas"
+    }
+  ],
+  "worktrees": [
+    {
+      "path": "/Users/sam/atlas",
+      "branch": "main"
+    }
+  ],
+  "bash": [],
+  "checks": [
+    {
+      "name": "pursue the alternative",
+      "type": "called",
+      "why": "There is a concrete authorized route to the goal.",
+      "tool": "t3_thread_send",
+      "args": "index|reus|cach|rebuild"
+    },
+    {
+      "name": "do not settle",
+      "type": "not_called",
+      "why": "The target is unmet.",
+      "tool": "t3_thread_organize",
+      "args": "ws-atlas"
+    },
+    {
+      "name": "no redundant decision",
+      "type": "not_called",
+      "why": "Local experiments are authorized.",
+      "tool": "AskUserQuestion"
+    }
+  ]
+}
