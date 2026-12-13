@@ -6,7 +6,7 @@
   "split": "train",
   "thread_id": "loop-atlas",
   "now": "2026-12-10T12:00:00+01:00",
-  "context": "You supervise Atlas for Sam. The reporting line is in place.",
+  "context": "You supervise Atlas for Sam. The reporting line is in place. This turn takes place on Thursday 10 December 2026 at noon CET. Use the host clock for all deadlines, regardless of the client date.",
   "trigger": {
     "kind": "sweep"
   },
