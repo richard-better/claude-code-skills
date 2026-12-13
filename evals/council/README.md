@@ -43,7 +43,9 @@ They cannot establish that a real council finds more issues than a single review
 
 Only checks, token counts, elapsed time, fixture hashes and accounting metadata are saved.
 Unscored rows include incomplete responses and provider errors. Inspect those separately.
-Keep the same output directory to resume. A pending row remains reserved on restart.
+Keep the same output directory to resume.
+For a separate 4,096-token replay of all 16 handoff and transcript calls,
+use `--long-transcripts` with a fresh directory and only the remaining budget. A pending row remains reserved on restart.
 
 ## Spend
 

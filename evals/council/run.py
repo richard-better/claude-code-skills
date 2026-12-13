@@ -85,14 +85,14 @@ def jobs():
                     yield name + suffix, variant, model, prompt, key
 
 
-def request(model, prompt):
+def request(model, prompt, limit=LIMIT):
     if model == GOOGLE:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         auth = {"x-goog-api-key": os.environ["GEMINI_API_KEY"]}
         data = {
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {
-                "maxOutputTokens": LIMIT,
+                "maxOutputTokens": limit,
                 "responseMimeType": "application/json",
                 "thinkingConfig": {"thinkingLevel": "HIGH"},
             },
@@ -104,7 +104,7 @@ def request(model, prompt):
             "model": model,
             "messages": [{"role": "user", "content": prompt}],
             "reasoning_effort": "high",
-            "max_tokens": LIMIT,
+            "max_tokens": limit,
         }
     req = urllib.request.Request(url, json.dumps(data).encode(), {"Content-Type": "application/json"})
     for header, value in auth.items():
@@ -134,23 +134,23 @@ def save(path, row):
     tmp.replace(path)
 
 
-def run_model(model, folder, selected, budget):
+def run_model(model, folder, selected, budget, limit=LIMIT):
     # One writer and one in-flight request per provider. Keep reservations after errors.
     with (folder / f"{model}.lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         history = [json.loads(p.read_text()) for p in folder.glob(f"{model}.*.json")]
         spent = sum(row["cost"] for row in history)
-        if any(row.get("output", 0) > LIMIT for row in history):
+        if any(row.get("output", 0) > row.get("limit", LIMIT) for row in history):
             print(model, "previous output limit violation, stopped")
             return
         for name, variant, _, prompt, key in selected:
             path = folder / f"{model}.{name}.{variant}.json"
-            digest = hashlib.sha256(json.dumps([prompt, key]).encode()).hexdigest()
+            digest = hashlib.sha256(json.dumps([prompt, key, limit]).encode()).hexdigest()
             if path.exists():
                 if json.loads(path.read_text()).get("digest") != digest:
                     raise ValueError("changed fixture, use a separate run and account for prior spend")
                 continue
-            reserve = cost(model, len(prompt.encode()) + 4000, LIMIT)
+            reserve = cost(model, len(prompt.encode()) + 4000, limit)
             if spent + reserve > budget:
                 print(model, "budget stop", flush=True)
                 break
@@ -159,13 +159,14 @@ def run_model(model, folder, selected, budget):
                 "case": name,
                 "variant": variant,
                 "digest": digest,
+                "limit": limit,
                 "status": "pending",
                 "cost": reserve,
             }
             save(path, row)
             start = time.monotonic()
             try:
-                inp, out, content = request(model, prompt)
+                inp, out, content = request(model, prompt, limit)
                 if inp <= 0 or out <= 0:
                     raise ValueError("missing usage")
                 row.update(input=inp, output=out, cost=cost(model, inp, out))
@@ -177,7 +178,7 @@ def run_model(model, folder, selected, budget):
             save(path, row)
             spent += row["cost"]
             print(model, name, variant, row["status"], row.get("checks"), flush=True)
-            if "output" not in row or row["output"] > LIMIT or row["cost"] > reserve:
+            if "output" not in row or row["output"] > limit or row["cost"] > reserve:
                 print(model, "missing usage or limit exceeded, stopped")
                 break
 
@@ -186,12 +187,21 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--live", type=Path)
     parser.add_argument("--pilot", action="store_true")
+    parser.add_argument(
+        "--long-transcripts",
+        action="store_true",
+        help="rerun only the handoff and transcript cases with 4096 output tokens",
+    )
     parser.add_argument("--model", choices=MODELS, action="append")
     parser.add_argument("--budget", type=float, default=49)
     args = parser.parse_args()
     if not 0 < args.budget <= 50:
         parser.error("budget must be in (0, 50]")
     selected = [j for j in jobs() if not args.pilot or j[:2] == ("weighted", "current")]
+    if args.long_transcripts:
+        if args.pilot:
+            parser.error("--pilot and --long-transcripts are separate comparisons")
+        selected = [j for j in selected if j[0].startswith(("begin-", "end-"))]
     models = set(args.model or MODELS)
     print(sum(j[2] in models for j in selected), "requests before cache and budget checks")
     if args.live:
@@ -203,7 +213,14 @@ def main():
         args.live.mkdir(parents=True, exist_ok=True)
         with concurrent.futures.ThreadPoolExecutor(len(models)) as pool:
             futures = [
-                pool.submit(run_model, m, args.live, [j for j in selected if j[2] == m], args.budget)
+                pool.submit(
+                    run_model,
+                    m,
+                    args.live,
+                    [j for j in selected if j[2] == m],
+                    args.budget,
+                    4096 if args.long_transcripts else LIMIT,
+                )
                 for m in models
             ]
             for future in futures:

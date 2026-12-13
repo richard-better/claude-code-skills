@@ -64,6 +64,8 @@ class RunnerTest(unittest.TestCase):
             for _ in range(2):
                 run.run_model(model, folder, jobs[:1], 1)
             request.assert_called_once()
+            with self.assertRaises(ValueError):
+                run.run_model(model, folder, jobs[:1], 5, limit=4096)
             record = next(folder.glob("*.json")).read_text()
             self.assertNotIn("discard this", record)
             self.assertEqual(json.loads(record)["cost"], run.cost(model, 100, 50))
