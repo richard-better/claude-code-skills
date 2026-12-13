@@ -1,10 +1,8 @@
 # Standing orders
 
-**Standing orders** are the authority you hold so workstreams keep going
-without the user. Turn the user's request into standing orders and write them
-into the ledger:
+Record the user's intent and delegated authority in the ledger:
 
-- **Goal.** One line per workstream.
+- **Goal.** Per workstream, record the user's intended outcome and how to verify it.
 - **Models.** The models for workstreams, if the user names them, and a
   fallback for each. When a model becomes unavailable, move its work to the
   fallback and tell the user.

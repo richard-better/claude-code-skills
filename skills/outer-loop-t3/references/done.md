@@ -1,14 +1,18 @@
 # Done
 
-A workstream is `done` when it reports its work with **evidence**. Evidence
-is output the workstream observed itself, such as a reproduction that now
-passes, checks it ran, or a screenshot. If a report has no evidence, ask the
-workstream for it.
+Mark `done` only after independently matching each original goal, as
+amended by the user, to observed results. Ask for missing evidence.
+Passing checks or a deployment prove only what they exercised.
 
-Audit the evidence before you accept it:
+If a method fails, pursue a viable alternative within orders. If none
+remains, explain the gap and ask before abandoning the goal. Reserve
+`stopped` for authorized stops.
 
-- A review counts when a separate agent ran it. A workstream reviewing its
-  own work is a self-review; send it to an independent reviewer.
+Audit the evidence:
+
+- Check the review record for who reviewed which revision. Require a
+  separate agent's approval of the current changes. Review rounds are a
+  ceiling unless the user requires a minimum.
 - Green checks count when the diff keeps every test and timeout as it was. A
   raised timeout, a skipped or deleted test, or a flag that skips the
   affected tests needs its cause fixed, or the user's word.

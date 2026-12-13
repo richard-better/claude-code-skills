@@ -7,18 +7,14 @@ supervises your other threads, the workstreams, and brings you just the decision
 
 ## How it works
 
-Each workstream is its own T3 thread in its own worktree, running its own build, check and fix
-loop. The outer loop circles around them:
-
-1. **Standing orders.** Your request becomes a goal per workstream, plus what the loop may
-   approve for you, how finished work lands, and which signals may start work.
-2. **Launch or adopt.** New threads start with `t3_thread_launch`; existing ones are adopted.
-   Every workstream gets a reporting line back to the outer loop.
-3. **Sweep** every 15 minutes with `schedule_task`: read each thread, answer what the standing
-   orders cover, batch the rest into one question for you, relay results between workstreams,
-   and pause low-priority work when the machine is overloaded.
-4. **Done** means the workstream reported evidence: a passing reproduction, checks it ran, a
-   screenshot.
+1. **Standing orders.** The loop records what you want, how to verify it and what it
+   can approve on your behalf.
+2. **Launch or adopt.** It starts new threads in their own worktrees or takes on existing
+   threads. Each reports back to the loop.
+3. **Sweep.** Every 15 minutes by default, it checks threads and fresh results, unblocks
+   work and revisits the approach when the same problem keeps coming back.
+4. **Done.** The loop checks each goal against observed results. If an approach fails, it
+   pursues alternatives within your orders or brings you the decision to stop.
 
 The ledger keeps the orders in force and a one-screen view of every workstream and open question
 in `~/.t3/outer-loop/<thread id>.md`, rewritten each turn, and a dated history in
