@@ -20,6 +20,19 @@ class RunnerTest(unittest.TestCase):
             if "transcript" not in key:
                 self.assertTrue(all(run.score(key, key).values()))
 
+    def test_panel_comparisons_use_the_shipped_skill_and_a_distinct_control(self):
+        jobs = {(name, variant): prompt for name, variant, _, prompt, _ in run.jobs()}
+        for name, control in (
+            ("implicit-4", ("implicit-40", "original")),
+            ("changed-alt", ("changed-alt", "default")),
+        ):
+            current = jobs[name, "authors"]
+            self.assertIn(run.DEBATE, current)
+            self.assertNotIn(run.DEBATE, jobs[control])
+            self.assertEqual(
+                current.replace(run.DEBATE, run.original_opening(run.DEBATE)), jobs[control]
+            )
+
     @patch.dict(os.environ, {"GEMINI_API_KEY": "fake-secret"})
     @patch("run.urllib.request.urlopen")
     def test_google_request(self, send):

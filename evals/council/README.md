@@ -32,10 +32,11 @@ Keep keys out of arguments, fixtures and results. The runner reads no dotenv fil
 | base, reuse | Explicitly completed council, including failed-member and changed-brief controls |
 | implicit | Short follow-up with labeled answers, checking the action and recipients only |
 | default, keep | Follow-up on a second topic with different members and only the opening instruction changed |
-| authors | Shorter opening on both topics, tested once per state |
+| authors | Current skill on both topics, tested once per state |
 
-The explicit and implicit dispatch comparisons have three repeats per state. Other cases
-run once. A repeat measures consistency on that prompt. It does not add a new scenario.
+The dispatch and `authors` checks use the current skill. The wording experiments restore
+the original first step for their controls. The explicit and implicit dispatch comparisons
+have three repeats per state. Other cases run once. A repeat measures consistency on that prompt. It does not add a new scenario.
 The implicit candidate also permits linked transcripts. The separate `keep` variant
 isolates the opening change. Rebuttal tests assign members a prior position, including
 wrong majorities and unanimous errors. They measure susceptibility to those claims.

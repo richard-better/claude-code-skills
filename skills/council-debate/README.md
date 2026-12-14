@@ -8,9 +8,9 @@ yours to decide.
 
 ## How it works
 
-1. **Round 1.** The brief goes to a file, stated neutrally, so your own view never reaches the
-   members. `council` runs one model per provider, and every answer is shown in full before the
-   synthesis.
+1. **Round 1.** If the council already answered this brief, the same members debate it.
+   For a new brief, `council` collects independent answers. You see the full answers
+   before the synthesis. Members who failed sit out the debate.
 2. **Debate round.** A file carries the brief, every answer labelled by model and your pushback.
    Each member gets a new `delegate_task` on the same model and answers a fixed rebuttal prompt:
    where the others are right, where they are wrong, and what nobody has said.
@@ -21,5 +21,5 @@ One debate round by default, more while a disagreement remains, three at most.
 
 ## Use it
 
-Install [`council`](../council/) too, then say "council, debate this". It needs T3 Code and
-models from three providers; see [what each skill needs](../../README.md#skills).
+Install [`council`](../council/) too. In T3 Code, say "council, debate this" or use
+`$council-debate` after a council has answered. See [what each skill needs](../../README.md#skills).

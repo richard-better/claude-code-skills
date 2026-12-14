@@ -5,13 +5,12 @@ description: Debate rounds for the council skill - after the council answers, ea
 
 # Council Debate
 
-Runs `council`, then adds debate rounds. `council` stays the source for
-choosing members, dispatch, the neutral brief, and unavailable members.
+Follow `council` for member selection, dispatch, neutral briefs and failures.
 
 ## Round 1
 
-1. Run `council` with its brief written to `council-brief.md` in your scratch
-   directory; every debate round reuses it.
+1. The authors of existing answers to this brief are the panel. Keep them all.
+   Otherwise run `council`. Save `council-brief.md` in scratch.
 2. Once every member has answered or failed, show each answer in full under
    its model name, then synthesize: agreements, disagreements, your
    recommendation. A failed member sits out the debate.

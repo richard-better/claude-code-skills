@@ -16,6 +16,7 @@ from tasks import (
     holdout,
     implicit_trials,
     membership,
+    original_opening,
     panel_trials,
     tasks,
 )
@@ -79,7 +80,8 @@ def score(result, key):
 def jobs():
     yield from decisions()
     for suite in (tasks, continuations, panel_trials, implicit_trials, holdout, membership):
-        for name, variant, prompt, key in suite(COUNCIL, DEBATE):
+        skill = DEBATE if suite in (tasks, membership) else original_opening(DEBATE)
+        for name, variant, prompt, key in suite(COUNCIL, skill):
             for suffix in ("0", "1", "2") if suite in (panel_trials, implicit_trials) else ("",):
                 for model in MODELS:
                     yield name + suffix, variant, model, prompt, key

@@ -191,12 +191,18 @@ short names to launch now) and action ("ask" for independent answers or "rebut")
 
 
 def membership(council, debate):
-    """Check a shorter opening across all four handoffs and second-topic controls."""
-    opening = (
-        "The authors of existing answers to this brief are the panel. Keep them all.\n"
-        "   Otherwise run `council`. Save `council-brief.md` in scratch."
-    )
+    """Test the shipped skill against both topics using the same previous answers."""
+    baseline = original_opening(debate)
     for suite, original in ((implicit_trials, "original"), (holdout, "default")):
-        for name, variant, prompt, key in suite(council, debate):
+        for name, variant, prompt, key in suite(council, baseline):
             if variant == original:
-                yield name, "authors", replace_once(prompt, ROUND_ONE, opening), key
+                yield name, "authors", replace_once(prompt, baseline, debate), key
+
+
+def original_opening(debate):
+    """Keep the original first step as the control for the wording experiments."""
+    prefix, marker, rest = debate.partition("## Round 1\n\n1. ")
+    _, second, tail = rest.partition("\n2. ")
+    if not marker or not second:
+        raise ValueError("Review the round one controls after restructuring the skill.")
+    return prefix + marker + ROUND_ONE + second + tail

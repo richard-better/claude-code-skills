@@ -74,3 +74,10 @@ allowance rates, including probes, discarded cases and reservations, the estimat
 were $11.58 for OpenAI, $31.25 for Anthropic and $25.39 for xAI. The last figure
 includes reservations for 12 calls with incomplete or unverified usage. It is
 not a verified billing total. No Gemini generation ran.
+
+## Verification after adopting the authors wording
+
+The revised skill passed 28/28 fresh simulations. Astra and Opus each passed
+all eight membership cases and six dispatch checks (`resume`, `survivors`,
+`partial`, `fresh`, `stale`, `cap`). The additional allowances used were $0.85
+for OpenAI and $1.81 for Anthropic. The rebuttal prompt stayed unchanged.
