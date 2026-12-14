@@ -23,16 +23,8 @@ Two things, both before the first change:
   higher score.
 - **A concrete target**: "Lighthouse 100", "CPU under 10 ms", "pass 12 of 12 cases".
 
-| Target | Scorer |
-| --- | --- |
-| Bundle or output size | Bytes, gzipped, of the build output |
-| Server CPU time | CPU ms per request from the platform's metrics (Cloudflare Workers) |
-| Response time | p50 and p95 over N requests to a fixed set of URLs |
-| Page quality | Lighthouse category scores, several runs, median |
-| App launch | Launch timing from the device, cold, several runs |
-| CI time | Wall clock of the pipeline on an unchanged commit, several runs |
-| Agent quality | Eval pass rate on fixed cases, with repeats per case |
-| Cost | Recorded spend per eval run |
+Examples include gzipped build bytes, cold launch time on device, p95 latency on fixed
+URLs, Lighthouse scores, CI wall time on an unchanged commit and cost per eval run.
 
 Prefer a **count of the work** behind a time over a clock: round trips, bytes, queries,
 renders, allocations, tokens. A count is steady, takes seconds and shows small wins a timer
@@ -57,7 +49,8 @@ Write `climb.md` with the owner:
 - **Stands for**: one sentence, confirmed by the owner, on what the number stands in for ("pages
   that feel instant on hotel wifi"). A scorer nobody can game that measures the wrong thing is
   worse than a leaky one that measures the right thing.
-- **Target**: the number, its direction, and the value to reach. What is out of scope.
+- **Target**: the number, its direction, and the value to reach. Optionally set a minimum worthwhile gain
+  per rung in the same units. State what is out of scope.
 - **Scorer**: the exact command, where it runs (local, staging, production), and the replicate
   count.
 - **Guards**: each with its threshold. A candidate that breaks a guard is reverted however much it
@@ -76,7 +69,7 @@ Write `climb.md` with the owner:
 Done when every field is filled and the owner has approved the target and budget.
 
 **Light climb**: when the owner wants a quick climb (an hour or so, a cheap local scorer), keep
-only `ledger.md`, with target, scorer, guards and protected paths as its header, and build
+the target, scorer, guards and protected paths with the ledger data, and build
 candidates one at a time in place, committing each one kept. The baseline, the noise floor, one
 change per candidate and the protected paths still hold.
 
@@ -89,8 +82,9 @@ Before changing anything:
    climbs the wrong hill. Fixing the scorer means re-baselining.
 2. **Score the baseline at least three times**, more when the spread is wide next to the gains
    you expect. The **noise floor** is the spread (highest minus lowest) of those replicates;
-   record each guard's spread the same way. Measure where the number really comes from (cold
-   against warm, network against CPU) so a candidate cannot win on caching alone.
+   use each guard's own spread. For pass rates use the largest percentage of cases
+   that flip between any two baseline repeats, since gains and losses can cancel.
+   Separate cold from warm and network from CPU to rule out cache effects.
 3. **Find the floor**: the best the current design can reach, worked out from a profile or the
    counts ("connect needs at least 4 round trips, so 1.2 s at 300 ms"). A target below the floor
    goes back to the owner with a reachable target or the design change that lowers the floor.
@@ -134,15 +128,14 @@ Every round then:
    replicate count as the baseline, interleaving the runs (best, A, B, best, A, B, ...).
    Machines, caches and networks drift, so compare against the best as scored this round, never
    against a number stored from an earlier one.
-3. **Decide.** The leader is the candidate whose median beats the best by more than the noise
-   floor with every guard holding. A guard breaks when it misses its threshold by more than its
-   own spread. The best of several noisy candidates is flattered by luck, so **confirm** the
+3. **Decide.** For numeric climbs [replay the measurements](references/climb-files.md#replay).
+   Lead with the largest gain above noise that meets the minimum and passes guards (guard
+   medians may miss by at most their baseline spread). **Confirm** the
    leader with a fresh set of replicates against the best before keeping it, then run the
-   holdout. Record every other candidate with a verdict: `worse`, `no effect`, `guard broken`
-   or `not confirmed`. A candidate that holds the score within the noise floor while making
-   the code simpler, or fixing something a rung broke, is kept as a **repair** (`kept, repair`)
-   rather than reverted for lacking a gain. When the runner-up also beat the floor and touches different things,
-   combine it with the kept candidate as the next round's first candidate.
+   holdout. If unrelated changes break the same guard or a win looks surprising,
+   inspect the raw runs for a scorer bug before continuing. Keep a simplification or fix for a
+   regression as a **repair** if it stays within noise and passes guards. Try an independent
+   eligible runner-up together with the winner first next round.
 4. **Save the rung.** Merge the kept candidate onto the climb branch and tag it
    (`<slug>-climb-r<n>`). Every rung is a working fallback.
 5. **Record the round** in the ledger: candidates, hypotheses, replicates, verdicts, cost. The
@@ -203,7 +196,7 @@ these, the scorer is wrong: say so.
 
 - The owner decides what ships. A higher score that the owner rejects is recorded in
   `decisions.md` and stays rejected.
-- Compute medians, spreads and comparisons with a command, never by hand.
+- Verify the numeric ledger with `--check` at close.
 - A change to the scorer, its inputs, where it runs or the replicate count starts a new
   baseline. Scores from before and after are not compared.
 - Keep the climb folder in git. Evidence that only exists in a scratch folder gets deleted.

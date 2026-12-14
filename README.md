@@ -138,7 +138,7 @@ Bulk-uninstall apps from a paired iPhone, picked from a checklist page with App 
 | council | ⭐ Recommended | 🌐 Three | - | Any |
 | council-debate | 🔒 Required | 🌐 Three | `council` | Any |
 | outer-loop-t3 | 🔒 Required | One | - | Any |
-| hill-climb | ⭐ Recommended | One | - | Any |
+| hill-climb | ⭐ Recommended | One | - | Python 3.10+ |
 | ui-judge | ⭐ Recommended | 🌐 Two or more | - | `python3` |
 | ui-climb | ⭐ Recommended | 🌐 Two or more | `hill-climb`, `ui-judge` | Playwright for web, simulator tooling for native |
 | screen-atlas | Not used | One | - | Bun, or Node 22.18 or later; `git`, ImageMagick, and Playwright in the app's repository; for native apps, simulator tooling |

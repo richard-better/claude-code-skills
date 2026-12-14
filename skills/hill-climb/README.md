@@ -26,6 +26,7 @@ parallel rounds with the owner in the loop; the others suit a single agent left 
 - [Bil0000/Hill-Climb](https://github.com/Bil0000/Hill-Climb): a script that locks the check and keeps or undoes each step, with paired timing, a holdout and multi-provider judges. Source of counting the work, finding the floor, the cheat list, repairs and milestone checks.
 - [pstack's hillclimb playbook](https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/hillclimb.md): one hypothesis per attempt and a decision log. Source of the stop rule with a minimum number of rounds.
 - [autolab-ai/hills](https://github.com/autolab-ai/hills): a frozen evaluator that signs its reports. Source of what the number stands for and the final split scored once.
+- [interstellarninja/auto-hillclimb](https://github.com/interstellarninja/auto-hillclimb) inspired case-level noise, minimum gains and [offline replay](references/climb-files.md#replay).
 
 ## Use it
 
