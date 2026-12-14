@@ -17,7 +17,7 @@ column is the median across reviewers, and scores.json keeps each reviewer's spr
 repeats. With --prev, each median also shows its change against that round. With --frozen, the
 baseline round's subjects are added as "<subject> (frozen)" rows, so each reviewer's score sits
 beside its own frozen reference and round-1 product scores. Writes `scores.json` into the round
-directory for the ledger.
+directory for the ledger and `rows.json` for individual rubric medians and spreads.
 """
 
 import argparse
@@ -65,14 +65,14 @@ def parse_review(text, path):
 
 def group_of(row):
     lowered = row.lower()
-    if lowered.startswith("case:") or lowered.startswith("veto:"):
+    if lowered.startswith(("case:", "veto:")):
         return row
     return "general"
 
 
 def reviewer_scores(round_dir, labels):
-    """Return {reviewer: {subject: {group: [score per repeat]}}}."""
-    repeats = {}
+    """Collect both headline groups and individual rows by reviewer and subject."""
+    repeats, rubric = {}, {}
     for path in sorted(round_dir.iterdir()):
         match = REVIEW_NAME.match(path.name)
         if not match:
@@ -81,20 +81,24 @@ def reviewer_scores(round_dir, labels):
         for label, rows in parse_review(path.read_text(), path).items():
             if label not in labels:
                 sys.exit(f"{path}: unknown subject label {label!r}")
+            subject = labels[label]
+            details = rubric.setdefault(reviewer, {}).setdefault(subject, {})
+            if details and details.keys() != rows.keys():
+                sys.exit(f"{path}: rubric changed across repeats for {label}")
             groups = {}
             for row, score in rows.items():
+                details.setdefault(row, []).append(score)
                 groups.setdefault(group_of(row), []).append(score)
             per_group = {
                 g: statistics.median(v) if g == "general" else v[0] for g, v in groups.items()
             }
-            subject = labels[label]
             for group, score in per_group.items():
                 repeats.setdefault(reviewer, {}).setdefault(subject, {}).setdefault(
                     group, []
                 ).append(score)
     if not repeats:
         sys.exit(f"{round_dir}: no review-<repeat>-<Reviewer>.md files")
-    return repeats
+    return repeats, rubric
 
 
 def summarize(repeats):
@@ -159,7 +163,8 @@ def main():
         sys.exit(f"{labels_path}: missing; write the label key when generating the brief")
     labels = json.loads(labels_path.read_text())
 
-    repeats = reviewer_scores(args.round_dir, labels)
+    repeats, rubric = reviewer_scores(args.round_dir, labels)
+    (args.round_dir / "rows.json").write_text(json.dumps(summarize(rubric), indent=2) + "\n")
     table = summarize(repeats)
     (args.round_dir / "scores.json").write_text(json.dumps(table, indent=2) + "\n")
 

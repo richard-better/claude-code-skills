@@ -53,7 +53,7 @@ folder when the shots are private.
    artifacts.
 3. **Resolve the taste and the rubric** as in [Taste and rubric](#taste-and-rubric), and note
    the taste values that bear on this screen.
-4. **Add the owner's cases** and a veto row to the rubric when the owner has them.
+4. **Add owner cases and vetoes.** Name state-specific cases by screen state.
 5. **Collect the shots**: the product's, each cropped to the subject at most 1280 px wide, in
    every state and appearance being judged, and the references the owner chose, one app or site
    per folder with a README describing each shot.
@@ -72,8 +72,7 @@ panel is named, and every shot is in place.
 4. **Check each MUST fix against its shot.** A capture or fixture artifact goes into
    `judge-context.md` for the next brief, not into the fix list.
 
-Done when `scores.json` is written and every MUST fix is confirmed against its shot or struck as
-an artifact.
+Check each reviewer's spreads in `rows.json`. Opposite swings can hide in a steady median.
 
 **Judging the same screen again**: score a baseline first, three fresh sessions per reviewer,
 then freeze the reference scores and add a control at checkpoints, as in
