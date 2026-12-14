@@ -29,7 +29,7 @@ Debate rounds for <code>council</code>: each member rebuts the others<br>Say <em
 
 <table>
 <tr>
-<td width="34%" valign="top" rowspan="1">
+<td width="34%" valign="top" rowspan="2">
 <code>02</code>
 <h3>Let agents grind</h3>
 Hand agents long work and a goal they can measure, and let them keep going.
@@ -41,6 +41,12 @@ One thread that launches, unblocks and supervises your other threads<br>Say <em>
 <td width="33%" valign="top">
 <a href="./skills/hill-climb/"><strong><code>hill-climb</code></strong></a><br>
 Push a measured number toward a target, keeping only real wins<br>Say <em>"hill climb this to X"</em>
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+<a href="./skills/eval-climb/"><strong><code>eval-climb</code></strong></a><br>
+Turn recurring agent failures into cases and improve the pass rate on unseen tasks<br>Say <em>"eval climb this skill"</em>
 </td>
 </tr>
 </table>
@@ -139,6 +145,7 @@ Bulk-uninstall apps from a paired iPhone, picked from a checklist page with App 
 | council-debate | 🔒 Required | 🌐 Three | `council` | Any |
 | outer-loop-t3 | 🔒 Required | One | - | Any |
 | hill-climb | ⭐ Recommended | One | - | Python 3.10+ |
+| eval-climb | ⭐ Recommended | One | `hill-climb` | Python 3.10+ and an eval runner |
 | ui-judge | ⭐ Recommended | 🌐 Two or more | - | `python3` |
 | ui-climb | ⭐ Recommended | 🌐 Two or more | `hill-climb`, `ui-judge` | Playwright for web, simulator tooling for native |
 | screen-atlas | Not used | One | - | Bun, or Node 22.18 or later; `git`, ImageMagick, and Playwright in the app's repository; for native apps, simulator tooling |
@@ -174,6 +181,7 @@ skills:
   council-debate: richard-better/skills
   outer-loop-t3: richard-better/skills
   hill-climb: richard-better/skills
+  eval-climb: richard-better/skills
   ui-judge: richard-better/skills
   ui-climb: richard-better/skills
   screen-atlas: richard-better/skills
@@ -202,7 +210,7 @@ npx skills add richard-better/skills --skill council
 
 Add `-g` to install globally instead of into the current project, and `-a <agent>` to target a specific agent (e.g. `claude-code`, `codex`).
 
-Some skills need others: `ui-climb` needs `hill-climb` and `ui-judge`, `health-differential` needs
+`eval-climb` needs `hill-climb`. `ui-climb` needs `hill-climb` and `ui-judge`, `health-differential` needs
 `health-records` and `council`, `council-debate` needs `council`, and `diagram-rebuild` needs
 `diagram-design`. To install the whole set, dependencies included:
 
@@ -211,6 +219,7 @@ npx skills add richard-better/skills --skill council
 npx skills add richard-better/skills --skill council-debate
 npx skills add richard-better/skills --skill outer-loop-t3
 npx skills add richard-better/skills --skill hill-climb
+npx skills add richard-better/skills --skill eval-climb
 npx skills add richard-better/skills --skill ui-judge
 npx skills add richard-better/skills --skill ui-climb
 npx skills add richard-better/skills --skill screen-atlas

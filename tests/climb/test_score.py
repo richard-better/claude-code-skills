@@ -156,3 +156,11 @@ def test_documented_example():
     guide = SCRIPT.parents[1] / "references/climb-files.md"
     example = guide.read_text().split("```json")[1].split("```")[0]
     assert "confirmed" in replay(json.loads(example))
+
+
+def test_archived_eval():
+    example = SCRIPT.parents[3] / "evals/outer-loop-t3/replay.json"
+    ledger = replay(json.loads(example.read_text()))
+    assert "| 50 |" in ledger and "confirm leader" in ledger
+    assert "case-6 +1/-0" in ledger
+    assert "train-subset" in ledger.splitlines()[-1]

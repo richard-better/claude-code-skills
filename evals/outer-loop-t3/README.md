@@ -102,3 +102,30 @@ one narrow yes-or-no question about the record.
   are both defensible, the case is ambiguous: tighten the situation or drop it.
 - **Make it self-contained and fictional.** The owner is Sam. Invent the project, names,
   ids and commits; carry over only the shape of a real failure.
+
+## Replay a training run
+
+For an [eval climb](../../skills/eval-climb/SKILL.md), convert a completed `--json` run from
+the repository root. This works offline and retains the original replicate order.
+
+```sh
+score=skills/hill-climb/scripts/score.py
+python3 "$score" train.json --from-eval > sample.json
+jq --arg id "$(git rev-parse HEAD)" \
+  '{metric:"Train pass %", direction:"higher", baseline:(. + {id:$id}), rounds:[]}' \
+  sample.json > measurements.json
+python3 "$score" measurements.json > ledger.md
+python3 "$score" measurements.json --check ledger.md
+```
+
+Use the actual tested commit for the ID. Convert each fresh control, candidate and
+confirmation the same way and append them as [rounds](../../skills/hill-climb/references/climb-files.md#replay).
+Keep holdout results separate. The runner's summary reports aggregate spread. Replay counts
+case flips, so its noise floor can be higher even when the pass totals barely move.
+
+Try `python3 skills/hill-climb/scripts/score.py evals/outer-loop-t3/replay.json` without
+running a model. The example uses anonymized pass bits from the six training cases shared
+by two archived GPT-6.2 Sol runs (`l1-sol-train` and `l1-sol-fix`), four repeats each.
+The apparent 50-point gain warrants confirmation. The subset was selected after training,
+the control reuses earlier measurements and the tested revisions are unverified. No change
+qualifies for promotion from these records.

@@ -1,6 +1,6 @@
 ---
 name: hill-climb
-description: Hill-climb a number a program measures (size, speed, score, pass rate) toward a target, keeping only changes that beat the noise floor. Use for "hill climb", "get this to X", making something measurably faster or smaller, or building competing approaches to measure them all. Screen design climbs use ui-climb.
+description: Hill-climb a number a program measures (size, speed, score, pass rate) toward a target, keeping only changes that beat the noise floor. Use for "hill climb", "get this to X", making something measurably faster or smaller, or building competing approaches to measure them all. Use eval-climb for agent behavior and ui-climb for design.
 ---
 
 # Hill climb
@@ -24,7 +24,7 @@ Two things, both before the first change:
 - **A concrete target**: "Lighthouse 100", "CPU under 10 ms", "pass 12 of 12 cases".
 
 Examples include gzipped build bytes, cold launch time on device, p95 latency on fixed
-URLs, Lighthouse scores, CI wall time on an unchanged commit and cost per eval run.
+URLs, Lighthouse scores and CI wall time. For agent behavior use [eval-climb](../eval-climb/SKILL.md).
 
 Prefer a **count of the work** behind a time over a clock: round trips, bytes, queries,
 renders, allocations, tokens. A count is steady, takes seconds and shows small wins a timer
