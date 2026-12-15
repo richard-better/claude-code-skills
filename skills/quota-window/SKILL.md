@@ -1,30 +1,28 @@
 ---
 name: quota-window
-description: Plan or use remaining quota before reset, or set a hard stop for specified runs.
+description: Check plan limits, estimate session costs, plan work before reset or stop specified runs.
 ---
 
 # Quota window
 
-For planning requests, propose the window and jobs only.
+Run `python3 scripts/usage.py --hours 5` from this skill for live CLIProxyAPI
+limits and local Claude/Codex costs. See `--help` for session, T3 thread and
+time filters. Report gaps. API-equivalent USD cannot predict quota remaining
+or actual charges. For estimates or plans, stop at the recommendation.
 
-**Budget.** Establish the account, model, remaining allowance and reset
-from current usage or user evidence. Check shorter limits and automatic
-overage billing. State the cutoff with date and time zone, allowing for
-cancellation and verification before the earlier of reset and user deadline.
-Require explicit approval for paid overage or additional providers.
+**Budget.** Verify account, model, remaining allowance, shorter limits and
+automatic billing. State a dated cutoff with time zone allowing cancellation
+and verification before reset or any earlier deadline. Require explicit
+approval for overage or additional providers.
 
-**Hard stop.** Identify the exact runs, descendants and queued retries.
-Before starting more work, verify a deadline can cancel them independently
-of this conversation and its quota. Scope controls to this window and
-these runs, including children created later. If enforcement is unavailable,
-pause new launches and offer a bounded alternative. A reminder
-alone cannot enforce a deadline.
+**Hard stop.** Verify independent cancellation covers exactly the scoped
+runs, future children and queued retries even if this conversation stalls.
+If unavailable, pause launches and offer a bounded alternative.
 
-**New work.** Choose authorized, independent tasks with useful partial
-results. Give each a deliverable, time limit and budget. Account for other
-sessions consuming the same allowance. Admit another task only if it fits
-both remaining limits. Check authorization and capacity before switching models.
+**Work.** Choose authorized independent jobs with useful partial results.
+Assign deliverables, deadlines and budgets. Include concurrent consumption
+when checking capacity before launches or authorized model switches.
 
-**Close.** At cutoff or exhaustion, cancel scoped work and verify the status
-of every run. Remove temporary controls. Report results, unfinished work,
-measured usage if available and any runs still active.
+**Close.** At cutoff or exhaustion cancel scoped work, verify every run and
+remove temporary controls. Report results, unfinished work, measured usage
+if available and anything still running.
