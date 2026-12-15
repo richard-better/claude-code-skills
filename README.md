@@ -84,7 +84,10 @@ Design a React component's API as props, slots or compound parts, and build comp
 <a href="./skills/ui-smells/"><strong><code>ui-smells</code></strong></a><br>
 Find and cut the eyebrows, glow, fake badges and marketing copy models add to UIs, adapted from <a href="https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb">birep's gist</a><br>Say <em>"de-slop this screen"</em>
 </td>
-<td width="33%"></td>
+<td width="33%" valign="top">
+<a href="./skills/pr-evidence/"><strong><code>pr-evidence</code></strong></a><br>
+Show a UI change in a PR as one synced side-by-side video and captioned tables, uploaded with <code>gh --attach</code><br>Say <em>"add evidence to this PR"</em>
+</td>
 </tr>
 </table>
 
@@ -151,6 +154,7 @@ Bulk-uninstall apps from a paired iPhone, picked from a checklist page with App 
 | screen-atlas | Not used | One | - | Bun, or Node 22.18 or later; `git`, ImageMagick, and Playwright in the app's repository; for native apps, simulator tooling |
 | compound-components | Not used | One | - | Any |
 | ui-smells | Not used | One | - | Any |
+| pr-evidence | Not used | One | - | `gh` with `--attach` (preview build from `cli/cli`), `python3`, and `ffmpeg` with drawtext |
 | diagram-rebuild | ⭐ Recommended | One | [`diagram-design`](https://github.com/cathrynlavery/diagram-design) from cathrynlavery/diagram-design, for its `dd` track | `node`, `npm` and `python3`; its setup installs Playwright with Chromium, Excalidraw, React and esbuild into `~/.cache/diagram-rebuild` |
 | health-records | Not used | One that reads PDFs, or at least images | - | [`uv`](https://docs.astral.sh/uv/) |
 | health-differential | ⭐ Recommended | 🌐 Three | `health-records`, `council` | [`uv`](https://docs.astral.sh/uv/) |
@@ -187,6 +191,7 @@ skills:
   screen-atlas: richard-better/skills
   compound-components: richard-better/skills
   ui-smells: richard-better/skills
+  pr-evidence: richard-better/skills
   diagram-rebuild: richard-better/skills
   health-records: richard-better/skills
   health-differential: richard-better/skills
@@ -225,6 +230,7 @@ npx skills add richard-better/skills --skill ui-climb
 npx skills add richard-better/skills --skill screen-atlas
 npx skills add richard-better/skills --skill compound-components
 npx skills add richard-better/skills --skill ui-smells
+npx skills add richard-better/skills --skill pr-evidence
 npx skills add richard-better/skills --skill diagram-rebuild
 npx skills add richard-better/skills --skill health-records
 npx skills add richard-better/skills --skill health-differential
