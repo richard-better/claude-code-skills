@@ -1,29 +1,26 @@
 ---
 name: full-land
-description: Finish, prove and push the task directly to main when the user explicitly says "full land" or requests direct landing on main. Use full-send for a PR.
+description: Ship directly to main on an explicit "full land" or request to push to main. Use full-send for PRs.
 ---
 
 # Full land
 
-An explicit direct landing request authorizes an ordinary push of this work to
-main. Respect repository protections and separate release or deployment gates.
-Check what a push triggers before acting.
+**Scope.** Confirm the user requested a direct push. Fetch main and check
+the destination, branch protections and deployment triggers. Keep separate
+release gates intact. If a PR is required, ask before changing workflows.
 
-Fetch the destination. Inspect the branch, working tree, index and every outgoing
-commit. Work on main where allowed. If on another branch, establish the permitted
-integration path first. Never publish unrelated local commits or disturb another
-person's work. If a PR is required, explain the constraint and ask before switching workflows.
+**Prove.** Check the branch, working tree and index. Preserve concurrent work.
+Reproduce bugs where they occur. Finish in coherent commits, inspecting
+each staged diff. Verify each changed behavior directly and run required
+checks and reviews. Record the exact commit they cover.
 
-Finish the change in coherent commits. Reproduce the problem and show the fix
-where it occurs. Run the repo checks and required reviews against the actual
-candidate. Inspect each staged diff. Name a concrete blocker if proof is missing.
+**Push.** Fetch again. Confirm the verified commit descends from remote
+main and every outgoing commit belongs to this task. If main advanced or
+the push races, integrate safely and repeat affected checks and reviews on
+the combined result. Push that exact commit to main by fast-forward only.
+If isolation or proof fails, report the blocker before publishing.
 
-Fetch again. If main advanced, integrate safely, inspect the combined result
-and renew affected proof and review. Push only the verified commit to main
-with a normal fast-forward push. On a race, reassess from the new tip.
-Never force, bypass checks or overwrite a concurrent change.
-
-Confirm remote main contains that commit. Follow required post-push checks
-through completion. If one fails, distinguish what already landed from what
-remains broken and fix in scope with another verified commit. Report the
-commit, evidence, decisions and any unverified rollout separately.
+**Confirm.** Verify remote main contains the commit and follow required
+checks to completion. Fix failures in scope with another verified commit.
+Report what landed, the evidence, decisions and any checks or rollout
+still unverified.

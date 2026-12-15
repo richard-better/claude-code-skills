@@ -1,31 +1,30 @@
 ---
 name: quota-window
-description: Plan useful work with remaining plan quota before a reset, or set a bounded stop for specified running work. Use for "use up my quota" or "stop before reset".
+description: Plan or use remaining quota before reset, or set a hard stop for specified runs.
 ---
 
 # Quota window
 
-Choose work worth keeping even if the window closes early. A plan allowance
-doesn't authorize paid overage, extra providers or unrelated tasks.
+For planning requests, propose the window and jobs only.
 
-Establish the account, model, remaining allowance, reset and time zone from a
-fresh reading or user evidence. Check shorter limits and automatic paid fallback.
-State the absolute cutoff, leaving time to cancel and verify. Honor any earlier
-deadline. If the meter or billing boundary is unknown, explain what can be
-bounded and what remains uncertain.
+**Budget.** Establish the account, model, remaining allowance and reset
+from current usage or user evidence. Check shorter limits and automatic
+overage billing. State the cutoff with date and time zone, allowing for
+cancellation and verification before the earlier of reset and user deadline.
+Require explicit approval for paid overage or additional providers.
 
-For a hard stop, identify the exact runs and descendants in scope. Before
-launching, verify an independent deadline can cancel those runs even if this
-conversation stalls or loses quota. Include queued retries and new children.
-A reminder or a prompt to a depleted model cannot guarantee a stop. If enforcement
-is unavailable, say so immediately and offer a bounded alternative. Never install
-a persistent global hook.
+**Hard stop.** Identify the exact runs, descendants and queued retries.
+Before starting more work, verify a deadline can cancel them independently
+of this conversation and its quota. Scope controls to this window and
+these runs, including children created later. If enforcement is unavailable,
+pause new launches and offer a bounded alternative. A reminder
+alone cannot enforce a deadline.
 
-Prefer independent investigations with useful partial answers. Give each job a
-deliverable, time limit and share of the remaining budget. Track aggregate use,
-including concurrent sessions. Stop admitting work when the next unit might
-overrun. Switch only to an authorized fallback within its own limits.
+**New work.** Choose authorized, independent tasks with useful partial
+results. Give each a deliverable, time limit and budget. Account for other
+sessions consuming the same allowance. Admit another task only if it fits
+both remaining limits. Check authorization and capacity before switching models.
 
-At cutoff or exhaustion, cancel scoped work, verify what stopped, retire the
-temporary controls and leave unrelated and future runs alone. Report results,
-unfinished work, measured use if available, and anything still running.
+**Close.** At cutoff or exhaustion, cancel scoped work and verify the status
+of every run. Remove temporary controls. Report results, unfinished work,
+measured usage if available and any runs still active.
