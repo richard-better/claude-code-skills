@@ -26,4 +26,4 @@ code review rules (fixes before the audit, scores out of 10, the fix loop, the P
 ## Use it
 
 Say "council". It runs best in T3 Code, whose `delegate_task` puts each member on its model;
-elsewhere it uses subagents or the labs' CLIs. See [what each skill needs](../../README.md#skills).
+elsewhere it uses subagents or the labs' CLIs. See [what each skill needs](../../REQUIREMENTS.md).

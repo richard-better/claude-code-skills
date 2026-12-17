@@ -23,4 +23,4 @@ in `~/.t3/outer-loop/<thread id>.md`, rewritten each turn, and a dated history i
 ## Use it
 
 Say "outer loop" in a T3 Code thread and describe the work. It needs T3 Code's thread tools; see
-[what each skill needs](../../README.md#skills).
+[what each skill needs](../../REQUIREMENTS.md).

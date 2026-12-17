@@ -16,4 +16,4 @@ project (`docs/ui-taste.md`, `docs/ui-rubric.md`), or for yourself, and it repla
 ## Use it
 
 Say "judge this UI". It needs models from two or more providers; see
-[what each skill needs](../../README.md#skills).
+[what each skill needs](../../REQUIREMENTS.md).

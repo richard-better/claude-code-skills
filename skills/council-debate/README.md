@@ -22,4 +22,4 @@ One debate round by default, more while a disagreement remains, three at most.
 ## Use it
 
 Install [`council`](../council/) too. In T3 Code, say "council, debate this" or use
-`$council-debate` after a council has answered. See [what each skill needs](../../README.md#skills).
+`$council-debate` after a council has answered. See [what each skill needs](../../REQUIREMENTS.md).

@@ -29,4 +29,4 @@ The skill is adapted from one shared with me, and the map follows the screen can
 
 Say "build a screen atlas" in the repository of a web app you can run locally with seed data. It
 needs Bun or Node 22.18 or later, `git`, ImageMagick, and Playwright; see
-[what each skill needs](../../README.md#skills).
+[what each skill needs](../../REQUIREMENTS.md).

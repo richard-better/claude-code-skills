@@ -20,4 +20,4 @@ the real screens with realistic data, so weak sample content does not read as we
 
 Install `hill-climb` and `ui-judge` too, then say "UI climb". It needs models from two or more providers, and
 Playwright for web or simulator tooling for native apps; see
-[what each skill needs](../../README.md#skills).
+[what each skill needs](../../REQUIREMENTS.md).

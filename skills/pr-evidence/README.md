@@ -16,4 +16,4 @@ pair, laying out stills as tables with caption rows, and writing a body whose lo
 
 Say "add evidence to this PR" or "improve this PR's evidence". It needs a gh build with
 `--attach`, `python3`, and `ffmpeg` with drawtext; see
-[what each skill needs](../../README.md#skills).
+[what each skill needs](../../REQUIREMENTS.md).

@@ -26,4 +26,4 @@ Without subagents the skill builds by itself and gets each review from a one-sho
 
 Install `diagram-design` from cathrynlavery/diagram-design too for the `dd` track, then say
 "rebuild this diagram" with the image. It needs `node`, `npm` and `python3`; see
-[what each skill needs](../../README.md#skills).
+[what each skill needs](../../REQUIREMENTS.md).

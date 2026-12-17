@@ -31,4 +31,4 @@ parallel rounds with the owner in the loop; the others suit a single agent left 
 ## Use it
 
 Say "hill climb this to X". It runs in any agent and best in T3 Code, which builds candidates in
-parallel; see [what each skill needs](../../README.md#skills).
+parallel; see [what each skill needs](../../REQUIREMENTS.md).
