@@ -10,7 +10,7 @@ following the visual patterns in the `domi-tech-writing` skill.
 | `ui-climb/round` | What does ui-climb change? | `hill-climb/round` with the scorer swapped |
 | `council/council` | What does a council add over one model? | decision-flow |
 | `council-debate/debate` | What does debating add to a council? | decision-flow |
-| `outer-loop-t3/loops` | How does one thread keep the others moving? | nested loops |
+| `outer-loop/loops` | How does one thread keep the others moving? | nested loops |
 | `health-records/pipeline` | How does a PDF become a document and marker rows? | decision-flow |
 | `health-differential/panel` | How do three councils turn into one report? | decision-flow |
 | `diagram-rebuild/loop` | How does an image become source that passes review? | decision-flow |

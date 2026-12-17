@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stub MCP server for the outer-loop-t3 evals.
+"""Stub MCP server for the outer-loop evals.
 
 Serves two tool sets over stdio, picked by the first argument:
 

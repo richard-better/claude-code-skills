@@ -259,7 +259,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", type=Path, help="verify a saved ledger")
     mode.add_argument(
-        "--from-eval", action="store_true", help="convert outer-loop-t3 --json output"
+        "--from-eval", action="store_true", help="convert outer-loop --json output"
     )
     args = parser.parse_args()
     try:

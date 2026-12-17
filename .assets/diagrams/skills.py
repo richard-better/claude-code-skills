@@ -1,7 +1,7 @@
-"""Generate the council, council-debate, outer-loop-t3 and diagram-rebuild figures as Excalidraw scenes.
+"""Generate the council, council-debate, outer-loop and diagram-rebuild figures as Excalidraw scenes.
 
 Usage: python3 .assets/diagrams/skills.py
-Writes .assets/council/council.excalidraw, .assets/council-debate/debate.excalidraw, .assets/outer-loop-t3/loops.excalidraw and
+Writes .assets/council/council.excalidraw, .assets/council-debate/debate.excalidraw, .assets/outer-loop/loops.excalidraw and
 .assets/diagram-rebuild/loop.excalidraw.
 """
 
@@ -214,7 +214,7 @@ def outer_loop():
     s.text(ex + 14, ey + 26, "AskUserQuestion, batched", 14, INK, MONO)
 
     s.text(0, CY + RY + 150, "solid: the outer loop acts     dashed: waiting, or an inner loop reporting back", 15, GREY)
-    s.save(ROOT / "outer-loop-t3" / "loops.excalidraw")
+    s.save(ROOT / "outer-loop" / "loops.excalidraw")
 
 
 def stage(s, x, y, w, h, title, sub, stroke=GREY, fill="#ffffff", font=None):

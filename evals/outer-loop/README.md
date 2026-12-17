@@ -1,17 +1,17 @@
-# outer-loop-t3 evals
+# outer-loop evals
 
-Scores how well an agent follows `skills/outer-loop-t3/SKILL.md`. Each **case** puts an
+Scores how well an agent follows `skills/outer-loop/SKILL.md`. Each **case** puts an
 agent in the outer loop's seat mid-job: the skill is loaded, a ledger is on disk, and the
 T3 Code tools are stubs. The agent takes one turn, and the case's **checks** grade the tool
 calls it made, the files it left and what it told the user. The score is the share of cases
 where every check passed.
 
 ```sh
-python3 evals/outer-loop-t3/run.py                     # train split, 3 replicates
-python3 evals/outer-loop-t3/run.py --split holdout
-python3 evals/outer-loop-t3/run.py --skill path/to/other/SKILL.md
-python3 evals/outer-loop-t3/run.py --cases <id> --replicates 1 --show --out /tmp/run
-python3 evals/outer-loop-t3/run.py --validate --split all
+python3 evals/outer-loop/run.py                     # train split, 3 replicates
+python3 evals/outer-loop/run.py --split holdout
+python3 evals/outer-loop/run.py --skill path/to/other/SKILL.md
+python3 evals/outer-loop/run.py --cases <id> --replicates 1 --show --out /tmp/run
+python3 evals/outer-loop/run.py --validate --split all
 ```
 
 Runs use the `claude` CLI and its signed-in account. A `--model` starting with `gpt-` (for
@@ -25,7 +25,7 @@ are killed when it passes.
 
 The agent under test sees only the skill, the case's `context` and `trigger`, and the
 stub tools. The skill's other files, such as `references/`, sit in the fake home at
-`/Users/sam/.claude/skills/outer-loop-t3/`, named as its base directory the way Claude
+`/Users/sam/.claude/skills/outer-loop/`, named as its base directory the way Claude
 Code does, so the agent can read them. It never sees the checks, so candidates for a better
 skill must not read `cases/` either: the holdout split only means something while the skill is written without
 it.
@@ -123,7 +123,7 @@ confirmation the same way and append them as [rounds](../../skills/hill-climb/re
 Keep holdout results separate. The runner's summary reports aggregate spread. Replay counts
 case flips, so its noise floor can be higher even when the pass totals barely move.
 
-Try `python3 skills/hill-climb/scripts/score.py evals/outer-loop-t3/replay.json` without
+Try `python3 skills/hill-climb/scripts/score.py evals/outer-loop/replay.json` without
 running a model. The example uses anonymized pass bits from the six training cases shared
 by two archived GPT-6.2 Sol runs (`l1-sol-train` and `l1-sol-fix`), four repeats each.
 The apparent 50-point gain warrants confirmation. The subset was selected after training,

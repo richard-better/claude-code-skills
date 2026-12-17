@@ -159,7 +159,7 @@ def test_documented_example():
 
 
 def test_archived_eval():
-    example = SCRIPT.parents[3] / "evals/outer-loop-t3/replay.json"
+    example = SCRIPT.parents[3] / "evals/outer-loop/replay.json"
     ledger = replay(json.loads(example.read_text()))
     assert "| 50 |" in ledger and "confirm leader" in ledger
     assert "case-6 +1/-0" in ledger

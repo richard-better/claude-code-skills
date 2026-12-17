@@ -1,5 +1,5 @@
 ---
-name: outer-loop-t3
+name: outer-loop
 description: Trigger this if the user says 'outer loop'.
 ---
 

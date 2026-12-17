@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Score the outer-loop-t3 skill: the share of cases an agent handles correctly.
+"""Score the outer-loop skill: the share of cases an agent handles correctly.
 
 Each case puts an agent in the outer loop's seat mid-job, with the skill loaded, a
 ledger on disk and stubbed T3 Code tools, then grades the tool calls it makes, the
 files it leaves and what it says. See README.md for the case format.
 
-    python3 evals/outer-loop-t3/run.py                    # train split, 3 replicates
-    python3 evals/outer-loop-t3/run.py --split holdout
-    python3 evals/outer-loop-t3/run.py --cases self-review --replicates 1 --show
-    python3 evals/outer-loop-t3/run.py --validate         # check the cases, run nothing
+    python3 evals/outer-loop/run.py                    # train split, 3 replicates
+    python3 evals/outer-loop/run.py --split holdout
+    python3 evals/outer-loop/run.py --cases self-review --replicates 1 --show
+    python3 evals/outer-loop/run.py --validate         # check the cases, run nothing
 """
 
 from __future__ import annotations
@@ -32,9 +32,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 CASES = HERE / "cases"
-DEFAULT_SKILL = REPO / "skills" / "outer-loop-t3" / "SKILL.md"
+DEFAULT_SKILL = REPO / "skills" / "outer-loop" / "SKILL.md"
 HOME = "/Users/sam"
-SKILL_HOME = HOME + "/.claude/skills/outer-loop-t3"
+SKILL_HOME = HOME + "/.claude/skills/outer-loop"
 DEADLINE_FILE = Path.home() / ".cache" / "outer-loop-evals" / "deadline"
 STOP_FILE = DEADLINE_FILE.with_name("STOP")
 RUN_MARKER = "OUTER_LOOP_EVAL_RUN"
@@ -273,7 +273,7 @@ def build_prompt(case: dict, skill: str) -> str:
     else:
         turn = f"[Message from thread {trigger['from']}]\n\n{trigger['text']}"
     return (
-        "<skill name=\"outer-loop-t3\">\n"
+        "<skill name=\"outer-loop\">\n"
         f"Base directory for this skill: {SKILL_HOME}\n\n"
         f"{skill}\n"
         "</skill>\n\n"

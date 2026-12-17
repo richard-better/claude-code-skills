@@ -35,7 +35,7 @@ Debate rounds for <code>council</code>: each member rebuts the others<br>Say <em
 Hand agents long work and a goal they can measure, and let them keep going.
 </td>
 <td width="33%" valign="top">
-<a href="./skills/outer-loop-t3/"><strong><code>outer-loop-t3</code></strong></a><br>
+<a href="./skills/outer-loop/"><strong><code>outer-loop</code></strong></a><br>
 One thread that launches, unblocks and supervises your other threads<br>Say <em>"outer loop"</em>
 </td>
 <td width="33%" valign="top">
@@ -146,7 +146,7 @@ Bulk-uninstall apps from a paired iPhone, picked from a checklist page with App 
 |-------|---------|-----------------|--------------|--------|
 | council | ⭐ Recommended | 🌐 Three | - | Any |
 | council-debate | 🔒 Required | 🌐 Three | `council` | Any |
-| outer-loop-t3 | 🔒 Required | One | - | Any |
+| outer-loop | 🔒 Required | One | - | Any |
 | hill-climb | ⭐ Recommended | One | - | Python 3.10+ |
 | eval-climb | ⭐ Recommended | One | `hill-climb` | Python 3.10+ and an eval runner |
 | ui-judge | ⭐ Recommended | 🌐 Two or more | - | `python3` |
@@ -183,7 +183,7 @@ and still update it effortlessly when upstream changes. This whole set, dependen
 skills:
   council: richard-better/skills
   council-debate: richard-better/skills
-  outer-loop-t3: richard-better/skills
+  outer-loop: richard-better/skills
   hill-climb: richard-better/skills
   eval-climb: richard-better/skills
   ui-judge: richard-better/skills
@@ -222,7 +222,7 @@ Add `-g` to install globally instead of into the current project, and `-a <agent
 ```bash
 npx skills add richard-better/skills --skill council
 npx skills add richard-better/skills --skill council-debate
-npx skills add richard-better/skills --skill outer-loop-t3
+npx skills add richard-better/skills --skill outer-loop
 npx skills add richard-better/skills --skill hill-climb
 npx skills add richard-better/skills --skill eval-climb
 npx skills add richard-better/skills --skill ui-judge
